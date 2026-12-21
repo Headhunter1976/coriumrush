@@ -60,8 +60,8 @@
         { t: 'CLOSE' },
         { t: 'COPY TEST STATS', fn: () => GI.copyStats() },
         { t: 'BACKGROUND', fn: () => GI.cycleBg() },
-        ...(GI.D.NOTIFY_URL ? [{ t: GI.notify.on() ? 'NOTIFICATIONS OFF' : 'NOTIFICATIONS ON', fn: () => { GI.S.set.notify = !GI.notify.on(); GI.save(); GI.notify.push(); GI.toast('Notifications ' + (GI.S.set.notify ? 'on' : 'off'), 'ok'); } }] : []),
-        { t: GI.S.set.haptic === false ? 'HAPTICS ON' : 'HAPTICS OFF', fn: () => { GI.S.set.haptic = GI.S.set.haptic === false; GI.save(); GI.toast('Haptics ' + (GI.S.set.haptic ? 'on' : 'off'), 'ok'); } },
+        ...(GI.D.NOTIFY_URL ? [{ t: 'NOTIFICATIONS: ' + (GI.notify.on() ? 'ON' : 'OFF'), fn: () => { GI.S.set.notify = !GI.notify.on(); GI.save(); GI.notify.push(); GI.toast('Notifications ' + (GI.S.set.notify ? 'on' : 'off'), 'ok'); } }] : []),
+        { t: 'HAPTICS: ' + (GI.S.set.haptic === false ? 'OFF' : 'ON'), fn: () => { GI.S.set.haptic = GI.S.set.haptic === false; GI.save(); GI.toast('Haptics ' + (GI.S.set.haptic ? 'on' : 'off'), 'ok'); } },
         { t: GI.mode() === 'normal' ? 'SWITCH TO TEST MODE' : 'SWITCH TO NORMAL MODE', fn: () => {
           const to = GI.mode() === 'normal' ? 'test' : 'normal';
           GI.confirm('SWITCH TO ' + to.toUpperCase() + ' MODE?', 'Test mode starts with ' + D.START.test.cr + ' CR and ' + D.START.test.scrap + ' SCRAP, normal mode with ' + D.START.normal.cr + ' CR and ' + D.START.normal.scrap + ' SCRAP.<br><b>Switching starts a NEW game: your current save will be deleted.</b>', () => {

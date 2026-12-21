@@ -6,7 +6,7 @@
   'use strict';
   const GI = (window.GI = window.GI || {});
   const N = (GI.notify = {});
-  const QUIET_FROM = 0, QUIET_TO = 7, DAILY_HOUR = 8;      // cisza nocna (czas lokalny): przypomnienia z niej wychodzą o 7:00
+  const QUIET_FROM = 0, QUIET_TO = 0;      // cisza nocna WYŁĄCZONA (FROM = TO = 0); żeby ją włączyć: QUIET_TO = 7 (przypomnienia z 0:00-7:00 wychodzą o 7:00)
 
   const quiet = (t) => { const d = new Date(t), h = d.getHours(); if (h >= QUIET_FROM && h < QUIET_TO) { d.setHours(QUIET_TO, 0, 0, 0); return d.getTime(); } return t; };
   N.on = () => !(GI.S && GI.S.set && GI.S.set.notify === false);
@@ -26,8 +26,11 @@
     }
     const b = S.beacon;
     if (b && b.last && GI.dayKey(b.last) === GI.dayKey()) {      // dzisiejsza nagroda odebrana: przypomnienie na jutro rano
-      const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(DAILY_HOUR, 0, 0, 0);
-      out.daily = d.getTime();
+      // pora resetu: pierwsza północ UTC po najbliższej północy lokalnej (w Polsce zima 1:00, lato 2:00) - wtedy gotowa i nagroda dzienna, i koło
+      const L = new Date(); L.setDate(L.getDate() + 1); L.setHours(0, 0, 0, 0);
+      let u = Date.UTC(L.getUTCFullYear(), L.getUTCMonth(), L.getUTCDate());
+      if (u < L.getTime()) u += 86400000;
+      out.daily = u;
     }
     return out;
   };
