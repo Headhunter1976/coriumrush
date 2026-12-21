@@ -172,7 +172,7 @@
         <div class="bal-row"><div class="bal corium">${GI.curIcon('corium')}<b>${GI.fmt(S.corium, 2)}</b><em>CORIUM</em></div>
           <div class="bal scrap">${GI.curIcon('scrap')}<b>${GI.fmt(S.scrap)}</b><em>SCRAP</em></div>
           <div class="bal cr">${GI.curIcon('cr')}<b>${GI.fmtCr(S.cr)}</b><em>CR</em></div></div>
-        <div class="sub">Rate: 1 TON = ${CORIUM_PER_TON} CORIUM (test mode)</div></div>
+        <div class="sub">${GI.mode() === 'test' ? 'Rate: 1 TON = ' + CORIUM_PER_TON + ' CORIUM (test mode)' : 'CORIUM is earned only in the Anomaly Mine'}</div></div>
       <div class="card"><h3>WALLET</h3>
         <div class="kv"><span>Status</span><span class="chip ${w.connected ? 'on' : ''}">${w.connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div>
         ${w.connected ? `<div class="kv"><span>Address</span><b class="addr">${esc(w.addr)}</b></div>` : `<input type="text" id="wal-addr" placeholder="Wallet address (test)" maxlength="64" value="${esc(S.ui.addrDraft || '')}" autocomplete="off">`}
@@ -181,8 +181,8 @@
       <div class="card"><div class="kv"><span>Operation</span>${sw('bank.mode', b.mode, [['dep', 'DEPOSIT'], ['wd', 'WITHDRAW']])}</div>
         <input type="number" id="bank-amt" min="0" step="1" inputmode="decimal" placeholder="${b.mode === 'dep' ? 'Amount of TON' : 'Amount of CORIUM'}" value="${esc(b.amt)}">
         <div class="sub" id="bank-prev"></div>
-        <div class="btn-row">${GI.btn(b.mode === 'dep' ? 'DEPOSIT' : 'WITHDRAW', 'bank.go', { cls: 'cyan', icon: b.mode === 'dep' ? 'deposit' : 'withdraw', off: !w.connected })}</div>
-        ${w.connected ? '' : '<div class="sub">Connect a wallet first.</div>'}</div>`;
+        <div class="btn-row">${GI.btn(b.mode === 'dep' ? 'DEPOSIT' : 'WITHDRAW', 'bank.go', { cls: 'cyan', icon: b.mode === 'dep' ? 'deposit' : 'withdraw', off: !w.connected || GI.mode() !== 'test' })}</div>
+        ${GI.mode() !== 'test' ? '<div class="sub warn">Disabled during the test: CORIUM can only be mined in the Anomaly Mine.</div>' : (w.connected ? '' : '<div class="sub">Connect a wallet first.</div>')}</div>`;
   }
   const bankPrev = () => {
     const b = GI.S.ui.bank, a = parseFloat(b.amt) || 0, e = document.getElementById('bank-prev');
@@ -203,6 +203,7 @@
   });
   GI.on('bank.go', () => {
     const S = GI.S, b = S.ui.bank, a = parseFloat(b.amt);
+    if (GI.mode() !== 'test') { GI.toast('Deposit and withdrawal are disabled during the test. CORIUM comes only from the mine.', 'err'); return; }
     if (!S.wallet.connected) return;
     if (!(a > 0)) { GI.toast('Enter an amount', 'err'); return; }
     if (b.mode === 'dep') {
@@ -258,7 +259,7 @@
       body = `<div class="card"><h3>COMMISSION LEVELS</h3>${lv}</div>
         <div class="card"><div class="kv"><span>Friends invited</span><b>${r.friends.length}</b></div>
         <div class="kv"><span>Total commissions</span><b>${GI.fmt(r.comm.reduce((a, c) => a + c.corium, 0), 2)} CORIUM</b></div></div>
-        <div class="btn-row">${GI.btn('+ TEST FRIEND', 'ref.test', { cls: 'ghost sm' })}</div>
+        <div class="btn-row">${GI.mode() === 'test' ? GI.btn('+ TEST FRIEND', 'ref.test', { cls: 'ghost sm' }) : ''}</div>
         <div class="sub" style="text-align:center">Test button simulates a friend joining and earning (local mode).</div>`;
     }
     return `<div class="card"><h3>YOUR REFERRAL LINK</h3>
@@ -279,6 +280,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fallback); else fallback();
   });
   GI.on('ref.test', () => {
+    if (GI.mode() !== 'test') { GI.toast('Disabled during the test', 'err'); return; }
     const r = GI.S.refs, n = r.friends.length + 1;
     r.friends.push({ name: 'friend_' + n, t: Date.now(), earned: 0 });
     const lv = GI.rndInt(1, 3), pct = D.REF_LEVELS[lv - 1].pct, spent = GI.rndInt(20, 200);

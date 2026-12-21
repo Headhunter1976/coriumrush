@@ -818,3 +818,5 @@
 /* animowany kanister (test): przezroczystość w samym pliku, dół zanika */
 .rw-art-in .cap-img.cap-anim { width: 100%; max-width: none; margin: 0; -webkit-mask-image: linear-gradient(#000 82%, transparent 100%); mask-image: linear-gradient(#000 82%, transparent 100%); }
 .rw-art:has(.cap-anim) { margin-top: 70px; }
+
+.rw-art-in .cap-img.chest-open { width: 100%; max-width: none; margin: -17.5% 0 0; position: relative; }

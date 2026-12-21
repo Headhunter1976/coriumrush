@@ -199,15 +199,21 @@
     if (hit) S.chest = { L: S.sector + 2, note: null };
     return amt;
   };
+  GI.CHEST_M = { chest_lvl: 17.5, rw_d1: 20, rw_d7: 6.39, rw_d56: 1.39 };
+  GI.chestArt = function (key) {
+    const IM = GI.IMG || {}, m = GI.CHEST_M[key] || 0, op = IM[key + '_open'];
+    const art = IM[key] ? `<img class="cap-img" src="${IM[key]}" alt="" draggable="false">` : '';
+    return { art, artOpen: op ? `<img class="cap-img chest-open" style="margin-top:-${m}%" src="${op}" alt="" draggable="false">` : null, pad: op ? Math.round(m * 2.1) + 8 : 0 };
+  };
   GI.chestDialog = function () {
     const S = GI.S, ch = S.chest;
     if (!ch || !GI.dialog) return;
     const r = D.levelReward(ch.L), cn = ch.note;
     if (document.getElementById('reward')) return;
     const sc = r.scrap + (cn ? cn.scrap : 0), cr = r.cr + (cn ? cn.cr : 0);
-    const art = GI.IMG && GI.IMG.chest_lvl ? `<img class="cap-img" src="${GI.IMG.chest_lvl}" alt="" draggable="false">` : (GI.capsImg ? GI.capsImg({ id: 'gold' }) : '');
+    const ca = GI.IMG && GI.IMG.chest_lvl ? GI.chestArt('chest_lvl') : { art: GI.capsImg ? GI.capsImg({ id: 'gold' }) : '', artOpen: null, pad: 0 };
     GI.rewardScreen({
-      title: 'CHEST OPENED!', confetti: true, btn: 'CLAIM & RELOCATE', art,
+      title: 'CHEST OPENED!', confetti: true, btn: 'CLAIM & RELOCATE', art: ca.art, artOpen: ca.artOpen, pad: ca.pad,
       sub: `You reached <b>LEVEL ${ch.L}</b> (${GI.fmt(D.depthAt(ch.L - 1))} m) — ${D.sectorName(ch.L - 1)}`,
       items: [{ icon: GI.curIcon('scrap'), txt: 'x' + GI.fmtCr(sc) }, { icon: GI.curIcon('cr'), txt: 'x' + GI.fmtCr(cr) }].concat(cn ? [{ icon: GI.icon('star'), txt: '+1 EXP' }] : []),
       onClose: GI.claimChest

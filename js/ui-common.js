@@ -171,7 +171,7 @@
       ${o.sub ? `<div class="rw-sub">${o.sub}</div>` : ''}
       ${o.big ? `<div class="rw-big">${o.big}</div>` : ''}
       ${items ? `<div class="rw-items">${items}</div>` : ''}
-      ${o.art ? `<div class="rw-art"><i class="rw-flash" style="background-image:url(${GI.IMG.fx_burst})"></i><div class="rw-art-in">${o.art}</div></div>` : ''}
+      ${o.art ? `<div class="rw-art"${o.pad ? ` style="margin-top:${o.pad}px"` : ''}><i class="rw-flash" style="background-image:url(${GI.IMG.fx_burst})"></i><div class="rw-art-in">${o.art}</div></div>` : ''}
       <button class="btn primary rw-btn">${o.btn || 'COLLECT'}</button>`;
     document.body.appendChild(el);
     let closed = false;

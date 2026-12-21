@@ -671,7 +671,8 @@
     if (GI.vipActive()) rew.cr = (rew.cr || 0) + D.VIP.daily;
     const got = C.giveReward(rew, 'Daily day ' + n);
     GI.tg.haptic('success');
-    GI.rewardScreen({ title: 'DAY ' + n + ' REWARD', confetti: n % 7 === 0, art: `<img class="cap-img" src="${GI.IMG[bcArt(n)]}" alt="" draggable="false">`,
+    const dca = GI.chestArt(bcArt(n));
+    GI.rewardScreen({ title: 'DAY ' + n + ' REWARD', confetti: n % 7 === 0, art: dca.art, artOpen: dca.artOpen, pad: dca.pad,
       items: [rew.scrap ? { icon: GI.curIcon('scrap'), txt: 'x' + GI.fmt(rew.scrap) } : null, rew.cr ? { icon: GI.curIcon('cr'), txt: 'x' + GI.fmtCr(rew.cr) } : null].filter(Boolean),
       sub: n >= 56 ? 'Calendar complete' : (n % 7 === 0 ? 'Week ' + (n / 7) + ' complete' : 'Streak: ' + n + ' / 56'),
       onClose: () => { if (GI.modal.refresh) GI.modal.refresh(); } });
