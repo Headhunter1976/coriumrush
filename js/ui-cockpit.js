@@ -645,7 +645,7 @@
       const flag = done ? '<b class="bc-flag ok">CLAIMED</b>' : now ? '<b class="bc-flag now">TODAY</b>' : tom ? '<b class="bc-flag">TOMORROW</b>' : '';
       return `<div class="bc-cell ${done ? 'done' : ''} ${now ? 'now' : ''} ${tom ? 'tom' : ''} ${d === 7 ? 'big' : ''} ${n === 56 ? 'epic' : ''}">
         <em>DAY ${n}</em>${d === 7 ? `<i class="bc-tag">${n === 56 ? 'FINAL REWARD' : 'WEEK BONUS'}</i>` : ''}
-        <span class="bc-art"><img src="${GI.IMG[bcArt(n)]}" alt="" draggable="false">${done ? `<img class="bc-stamp" src="${GI.IMG.rw_done}" alt="" draggable="false">` : ''}</span>
+        <span class="bc-art"><img src="${(done && GI.IMG[bcArt(n) + '_open']) || GI.IMG[bcArt(n)]}" alt="" draggable="false">${done ? `<img class="bc-stamp" src="${GI.IMG.rw_done}" alt="" draggable="false">` : ''}</span>
         <div class="bc-rew">${chips(r)}</div>${flag}</div>`;
     }).join('');
     const toChest = 7 - (done0 % 7), wkDone = Math.max(0, Math.min(7, done0 - (wk - 1) * 7));

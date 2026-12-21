@@ -480,7 +480,7 @@
 .bc-flag.now { background: var(--amber); color: #1a0f00; animation: fsdReady 1.2s infinite; }
 .bc-flag.ok { background: #14452a; color: #8dffb4; }
 .bc-cell.done { opacity: .72; }
-.bc-cell.done .bc-art > img:first-child { filter: grayscale(.5) brightness(.8); }
+.bc-cell.done .bc-art > img:first-child { filter: grayscale(.15) brightness(.92); }
 .bc-cell.now { background: linear-gradient(180deg, #2a1a08, #120b04); }
 .bc-cell.tom { border-style: dashed; border-color: var(--amber-d); }
 .bc-cell.big { grid-column: 1 / -1; display: grid; grid-template-columns: 110px 1fr; grid-template-areas: "art day" "art rew"; align-items: center; justify-items: start; padding: 10px 12px; border-color: #b8892f; background: linear-gradient(90deg, #2a2108, #0e1522 70%); }
