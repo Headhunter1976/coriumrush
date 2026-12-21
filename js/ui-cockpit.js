@@ -196,7 +196,7 @@
   /* ---------- Tick świata (wołany z app.js): sklep, kopalnia, buffy ---------- */
   /* Złota godzina (wiki "Золотой час"): losowe zdarzenie na 1 h; monety na ekranie głównym dają CR; max 28 (5 na starcie + 23 w trakcie) */
   const GH_COINS_START = 5, GH_COINS_LATER = 23, GH_SPAWN_MS = Math.round(3600000 / (GH_COINS_LATER + 1));
-  function ghCoin(g) { g.coins.push({ id: (g.seq = (g.seq || 0) + 1), x: Math.round(GI.rnd(8, 84)), y: Math.round(GI.rnd(14, 70)) }); }
+  function ghCoin(g) { g.coins.push({ id: (g.seq = (g.seq || 0) + 1), x: Math.round(GI.rnd(10, 84)), y: Math.round(GI.rnd(40, 62)) }); }
   /* gra: "efekt losowo raz na dobę" - losowa godzina w każdej dobie UTC (dziś, jeśli jeszcze przed nami; inaczej jutro) */
   function ghSched(now, today) {
     const day = Math.floor(now / 864e5);
@@ -223,7 +223,7 @@
   C.boneStep = function (now) {
     const S = GI.S, b = (S.bn = S.bn || { coins: [], at: now - 3 * BN_EVERY, seq: 0 });
     if (b.coins.length >= BN_MAX) { b.at = now; return; }
-    while (b.coins.length < BN_MAX && now - b.at >= BN_EVERY) { b.coins.push({ id: ++b.seq, x: Math.round(GI.rnd(8, 84)), y: Math.round(GI.rnd(14, 70)) }); b.at += BN_EVERY; }
+    while (b.coins.length < BN_MAX && now - b.at >= BN_EVERY) { b.coins.push({ id: ++b.seq, x: Math.round(GI.rnd(10, 84)), y: Math.round(GI.rnd(40, 62)) }); b.at += BN_EVERY; }
   };
   GI.on('bn.coin', (el) => {
     const b = GI.S.bn, id = +el.dataset.id;
@@ -239,7 +239,7 @@
     const on = g.end > now, bn = (GI.S.bn && GI.S.bn.coins) || [], key = on ? 'g' + g.coins.map((c) => c.id).join(',') : 'b' + bn.map((c) => c.id).join(',');
     if (L.dataset.k !== key) {
       L.dataset.k = key;
-      if (!on) L.innerHTML = bn.map((c) => `<button class="gh-coin bone" data-act="bn.coin" data-id="${c.id}" style="left:${c.x}%;top:${c.y}%" aria-label="Scrap"><img src="${GI.IMG.cur_scrap}" alt=""></button>`).join('');
+      if (!on) L.innerHTML = bn.map((c) => `<button class="gh-coin bone" data-act="bn.coin" data-id="${c.id}" style="left:${c.x}%;top:${Math.max(40, Math.min(62, c.y))}%" aria-label="Scrap"><img src="${GI.IMG.cur_scrap}" alt=""></button>`).join('');
       else L.innerHTML = `<button class="gh-tile" data-act="gh.info" aria-label="Happy Hour"><img src="${GI.IMG.ui_clock}" alt=""><b id="gh-t"></b></button>` + g.coins.map((c) => `<button class="gh-coin" data-act="gh.coin" data-id="${c.id}" style="left:${c.x}%;top:${c.y}%" aria-label="Gold coin"><img src="${GI.IMG.coin_gold}" alt=""></button>`).join('');
     }
     if (on) { const sec = Math.max(0, Math.ceil((g.end - now) / 1000)); setTxt('gh-t', sec >= 60 ? Math.ceil(sec / 60) + 'm' : sec + 's'); }
