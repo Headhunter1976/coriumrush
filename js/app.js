@@ -54,12 +54,13 @@
   GI.on('app.settings', () => {
     GI.dialog({
       title: 'SETTINGS',
-      body: `<p class="dlg-text">Haptics: <b>${GI.S.set.haptic === false ? 'OFF' : 'ON'}</b><br>Game mode: <b>${GI.mode() === 'normal' ? 'NORMAL' : 'TEST'}</b> <span class="muted">(${GI.mode() === 'normal' ? 'start with ' + D.START.normal.cr + ' CR / ' + D.START.normal.scrap + ' SCRAP' : 'start with ' + D.START.test.cr + ' CR / ' + D.START.test.scrap + ' SCRAP'})</span></p><p class="dlg-text">Pilot: <b>${GI.esc(GI.tg.name())}</b><br>Playing since: ${GI.fmtDate(GI.S.created)}<br>Total distance: ${GI.fmt(GI.S.lyTotal, 2)} m</p>
+      body: `<p class="dlg-text">Haptics: <b>${GI.S.set.haptic === false ? 'OFF' : 'ON'}</b><br>${GI.D.NOTIFY_URL ? 'Notifications: <b>' + (GI.notify.on() ? 'ON' : 'OFF') + '</b><br>' : ''}Game mode: <b>${GI.mode() === 'normal' ? 'NORMAL' : 'TEST'}</b> <span class="muted">(${GI.mode() === 'normal' ? 'start with ' + D.START.normal.cr + ' CR / ' + D.START.normal.scrap + ' SCRAP' : 'start with ' + D.START.test.cr + ' CR / ' + D.START.test.scrap + ' SCRAP'})</span></p><p class="dlg-text">Pilot: <b>${GI.esc(GI.tg.name())}</b><br>Playing since: ${GI.fmtDate(GI.S.created)}<br>Total distance: ${GI.fmt(GI.S.lyTotal, 2)} m</p>
         <p class="dlg-text muted">Progress is stored in this browser / Telegram app (localStorage).</p>`,
       buttons: [
         { t: 'CLOSE' },
         { t: 'COPY TEST STATS', fn: () => GI.copyStats() },
         { t: 'BACKGROUND', fn: () => GI.cycleBg() },
+        ...(GI.D.NOTIFY_URL ? [{ t: GI.notify.on() ? 'NOTIFICATIONS OFF' : 'NOTIFICATIONS ON', fn: () => { GI.S.set.notify = !GI.notify.on(); GI.save(); GI.notify.push(); GI.toast('Notifications ' + (GI.S.set.notify ? 'on' : 'off'), 'ok'); } }] : []),
         { t: GI.S.set.haptic === false ? 'HAPTICS ON' : 'HAPTICS OFF', fn: () => { GI.S.set.haptic = GI.S.set.haptic === false; GI.save(); GI.toast('Haptics ' + (GI.S.set.haptic ? 'on' : 'off'), 'ok'); } },
         { t: GI.mode() === 'normal' ? 'SWITCH TO TEST MODE' : 'SWITCH TO NORMAL MODE', fn: () => {
           const to = GI.mode() === 'normal' ? 'test' : 'normal';

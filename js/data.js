@@ -126,6 +126,7 @@ D.RUNE_COMBINE = { need: 4, chance: 50, chanceByLvl: [50, 40, 30], lose: 4, maxS
     { lv: 4, pct: 2, need: 25 }, { lv: 5, pct: 1, need: 50 }
   ];
   D.BOT = 'CoriumRushBot';
+  D.NOTIFY_URL = 'https://coriumrush-notify.abienio5.workers.dev';   // adres serwera powiadomień (Cloudflare Worker); pusty = powiadomienia wyłączone
 
   /* Misje dobowe (wiki Labradora, moduł z 22.09.2026): za zadania dostaje się WYŁĄCZNIE punkty misji (u nas MERITS), bez Gold/Kości.
      Wartości punktów z wiki. Pominięte (brak odpowiednika): zakup Gold, aukcje, staking LABR, Clash of Diggers, zaproszenie znajomego, sprzedaż eliksiru.
