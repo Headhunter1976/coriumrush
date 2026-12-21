@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#02040a" />
+  <link rel="icon" type="image/png" href="img/app_icon_192.png" />
+  <link rel="apple-touch-icon" href="img/app_icon_192.png" />
+  <title>Corium Rush // Deep Space Cockpit</title>
+
+  <!-- Telegram Mini App SDK (gra działa też bez niego – w zwykłej przeglądarce) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/cockpit.css" />
+  <link rel="stylesheet" href="css/tabs.css" />
+
+  <!-- Kolejność ma znaczenie (defer zachowuje kolejność): biblioteki -> stan -> UI -> start -->
+  <script src="js/icons.js" defer></script>
+  <script src="js/assets.js" defer></script>
+  <script src="js/blobimg.js" defer></script>
+  <script src="js/art.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/state.js" defer></script>
+  <script src="js/journal.js" defer></script>
+  <script src="js/items.js" defer></script>
+  <script src="js/ui-common.js" defer></script>
+  <script src="js/cycle.js" defer></script>
+  <script src="js/core-mine.js" defer></script>
+  <script src="js/ui-cockpit.js" defer></script>
+  <script src="js/ui-hero.js" defer></script>
+  <script src="js/ui-inventory.js" defer></script>
+  <script src="js/ui-wallet.js" defer></script>
+  <script src="js/ui-exped.js" defer></script>
+  <script src="js/ui-games.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body data-theme="deep">
+  <div id="bg-layer" aria-hidden="true"></div>
+
+  <div id="app">
+    <!-- ===== GÓRNY PASEK (stały) ===== -->
+    <header id="topbar">
+      <div class="pilot-card">
+        <div class="avatar frame-none" id="pilot-avatar" data-icon="user"></div>
+        <div class="pilot-meta">
+          <div class="pilot-rank" id="pilot-rank">CMDR • SCOUT</div>
+          <div class="pilot-name" id="pilot-name">CMDR_PILOT</div>
+        </div>
+        <button class="icon-btn" data-act="app.settings" aria-label="Ustawienia / reset" data-icon="settings"></button>
+      </div>
+      <div class="currency-row">
+        <div class="cur-chip corium" title="CORIUM – waluta premium">
+          <span class="cur-tag">CORIUM</span><span class="cur-val" id="top-corium">0</span>
+        </div>
+        <div class="cur-chip scrap" title="SCRAP – obfita waluta (trening, naprawy, wyprawy)">
+          <span class="cur-tag">SCRAP</span><span class="cur-val" id="top-scrap">0</span>
+        </div>
+        <div class="cur-chip cr" title="CR – Credits (rzadka waluta)">
+          <span class="cur-tag">CR</span><span class="cur-val" id="top-cr">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== WIDOKI ===== -->
+    <main id="views">
+      <section class="view active" id="view-home"></section>
+      <section class="view" id="view-hero"></section>
+      <section class="view" id="view-inventory"></section>
+      <section class="view" id="view-wallet"></section>
+    </main>
+
+    <!-- ===== DOLNA NAWIGACJA ===== -->
+    <nav id="bottomnav">
+      <button class="nav-btn active" data-tab="home"><span data-icon="home"></span><em>HOME</em></button>
+      <button class="nav-btn" data-tab="hero"><span data-icon="hero"></span><em>HERO</em></button>
+      <button class="nav-btn" data-tab="inventory"><span data-icon="cargo"></span><em>INVENTORY</em></button>
+      <button class="nav-btn" data-tab="wallet"><span data-icon="wallet"></span><em>WALLET</em></button>
+    </nav>
+  </div>
+
+  <!-- ===== KONTENERY NA MODALE / TOASTY / EFEKTY ===== -->
+  <div id="modal-root"></div>
+  <div id="dialog-root"></div>
+  <div id="toast-root"></div>
+  <div id="fx-layer"></div>
+</body>
+</html>

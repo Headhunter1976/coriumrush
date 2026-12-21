@@ -1,0 +1,265 @@
+/* =========================================================
+   cockpit.css – ekran HOME: pasek FSD Boost, wskaźnik sektorów po lewej,
+   pole gwiazd + statek na środku, pionowy pasek akcji po prawej
+   ========================================================= */
+.cockpit { position: absolute; inset: 0; display: flex; flex-direction: column; }
+
+/* ---------- FSD Boost ---------- */
+.fsd-wrap { flex: none; padding: 8px 10px 4px; }
+.fsd-bar { position: relative; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 6px; background: linear-gradient(#0d1a2e, #08101e); border: 1px solid var(--cyan-d); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); overflow: hidden; }
+.fsd-bar .fsd-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(14, 110, 155, 0.5), rgba(56, 189, 248, 0.55)); transition: width 0.3s; }
+.fsd-bar.active { border-color: var(--amber); box-shadow: 0 0 16px rgba(255, 140, 26, 0.45); }
+.fsd-bar.active .fsd-fill { background: linear-gradient(90deg, rgba(179, 95, 11, 0.55), rgba(255, 140, 26, 0.65)); }
+.fsd-bar.ready { animation: fsdReady 1.2s infinite; }
+@keyframes fsdReady { 50% { box-shadow: 0 0 14px rgba(56, 189, 248, 0.7); } }
+.fsd-btn { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; color: var(--cyan); }
+.fsd-bar.active .fsd-btn { color: var(--amber); }
+.fsd-btn .ico { width: 20px; height: 20px; }
+.fsd-info { position: relative; z-index: 1; margin-left: auto; text-align: right; line-height: 1.1; }
+.fsd-time { font-family: var(--mono); font-size: 16px; font-weight: 800; }
+.fsd-sub { font-size: 9px; letter-spacing: 0.12em; color: var(--dim); }
+
+/* ---------- Układ 3-kolumnowy ---------- */
+.cockpit-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 74px 1fr 60px; gap: 6px; padding: 4px 8px 8px; }
+
+/* ---------- Lewy wskaźnik sektorów ---------- */
+.gauge { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 0; padding: 8px 5px; background: linear-gradient(#0a1322cc, #060b16cc); border: 1px solid var(--line); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+.g-sec { font-size: 9px; line-height: 1.15; text-align: center; letter-spacing: 0.06em; color: var(--dim); word-break: break-word; }
+.g-sec.next { color: var(--cyan); }
+.g-sec b { display: block; color: var(--amber); font-size: 10px; }
+.g-track { position: relative; flex: 1; min-height: 60px; width: 18px; margin: 0 auto; background: #050a14; border: 1px solid var(--line); overflow: hidden; }
+.g-track > i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, var(--amber-d), var(--amber)); box-shadow: 0 0 10px var(--amber); transition: height 0.3s; }
+.g-track::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 9px, rgba(0, 0, 0, 0.55) 9px 10px); }
+.g-pct { text-align: center; font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--amber); }
+.g-stat { text-align: center; font-family: var(--mono); font-size: 10px; line-height: 1.2; color: var(--text); }
+.g-stat span { display: block; font-size: 8px; letter-spacing: 0.1em; color: var(--dim); }
+.g-stat.cyan { color: var(--cyan); }
+
+/* ---------- Środek: gwiazdy + statek ---------- */
+.stage { position: relative; min-height: 0; overflow: hidden; background: var(--stage-bg, none) center / cover no-repeat, radial-gradient(ellipse at 50% 60%, rgba(14, 110, 155, 0.18), transparent 70%), #02050c; border: 1px solid var(--line); cursor: pointer; touch-action: manipulation; }
+.starfield { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+.star-layer { position: absolute; left: 0; top: 0; width: 100%; height: 200%; animation: starScroll linear infinite; background-repeat: repeat; }
+.star-layer.l1 { animation-duration: 14s; background-size: 120px 120px; background-image: radial-gradient(1px 1px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 80px 90px, #9cd8ff, transparent), radial-gradient(1px 1px at 110px 20px, #fff, transparent); opacity: 0.55; }
+.star-layer.l2 { animation-duration: 8s; background-size: 160px 160px; background-image: radial-gradient(1.5px 1.5px at 40px 60px, #fff, transparent), radial-gradient(1.5px 1.5px at 130px 130px, #ffd9a8, transparent), radial-gradient(1px 1px at 90px 20px, #fff, transparent); opacity: 0.8; }
+.star-layer.l3 { animation-duration: 4.5s; background-size: 220px 220px; background-image: radial-gradient(2px 2px at 60px 40px, #fff, transparent), radial-gradient(2px 2px at 170px 160px, #9cd8ff, transparent); }
+@keyframes starScroll { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+.stage.boost .star-layer.l1 { animation-duration: 5s; }
+.stage.boost .star-layer.l2 { animation-duration: 2.6s; }
+.stage.boost .star-layer.l3 { animation-duration: 1.4s; }
+.stage.boost .starfield::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 100%, rgba(255, 140, 26, 0.28), transparent 65%); }
+
+.ship-wrap { position: absolute; z-index: 2; left: 50%; bottom: 22%; width: 64%; max-width: 250px; container-type: inline-size; transform: translateX(-50%); animation: shipHover 3.4s ease-in-out infinite; pointer-events: none; }
+.ship-wrap .ship-svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.4)); }
+.stage.pulse .ship-svg { animation: shipPulse 0.18s; }
+@keyframes shipHover { 50% { transform: translateX(-50%) translateY(-9px); } }
+@keyframes shipPulse { 50% { filter: brightness(1.6) drop-shadow(0 0 20px #ff8c1a); } }
+.flame { transform-origin: 50% 0; transform-box: fill-box; animation: flameFlick 0.14s infinite alternate; }
+.flame.f2 { animation-delay: 0.07s; }
+.stage.boost .flame { animation-duration: 0.07s; }
+@keyframes flameFlick { from { transform: scaleY(0.78); } to { transform: scaleY(1.12); } }
+.navlight { animation: blink 1.4s infinite; }
+@keyframes blink { 50% { opacity: 0.15; } }
+.stage-hint { position: absolute; z-index: 3; left: 0; right: 0; top: 8px; text-align: center; font-size: 10px; letter-spacing: 0.22em; color: var(--cyan); opacity: 0.75; pointer-events: none; animation: hintPulse 2s infinite; }
+@keyframes hintPulse { 50% { opacity: 0.3; } }
+.stage-stats { position: absolute; z-index: 3; left: 6px; right: 6px; bottom: 5px; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--dim); pointer-events: none; }
+.stage-stats b { color: var(--amber); }
+
+/* ---------- Prawy pasek akcji ---------- */
+.rail { display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; min-height: 0; }
+.rail-btn { position: relative; flex: 1; max-height: 74px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--cyan); background: linear-gradient(#0d1a2e, #08101e); border: 1px solid var(--cyan-d); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+.rail-btn .ico { width: 24px; height: 24px; }
+.rail-btn em { font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: 0.04em; color: #c9d7ea; text-shadow: 0 1px 2px #000; line-height: 1; }
+.rail-btn:active { background: var(--steel); transform: scale(0.96); }
+.rail-hp { position: absolute; top: 3px; left: 6px; font-size: 9px; font-weight: 800; letter-spacing: 0.02em; color: var(--amber); text-shadow: 0 0 4px #000; }
+.rail-hp.good { color: var(--good); }
+.rail-hp.bad { color: var(--bad); }
+.rail-btn.hot { color: var(--amber); border-color: var(--amber-d); }
+.rail-btn.ready::after { content: ''; position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 6px var(--good); }
+.rail-btn.alert::after { content: ''; position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 6px var(--bad); }
+
+@media (max-height: 640px) {
+  .rail-btn .ui-img { width: 30px; height: 30px; }
+  .rail-btn { gap: 0; min-height: 40px; }
+  .rail-btn em { font-size: 8.5px; letter-spacing: 0; }
+  .g-sec { font-size: 8px; }
+}
+@media (min-width: 420px) {
+  .cockpit-main { grid-template-columns: 84px 1fr 66px; }
+}
+
+/* Nazwa i rzadkość statku na ekranie głównym */
+.ship-name { position: absolute; z-index: 3; left: 0; right: 0; top: 26px; display: flex; flex-direction: column; align-items: center; gap: 1px; pointer-events: none; }
+.ship-name b { font-size: 15px; letter-spacing: 0.08em; color: var(--rc, #fff); text-shadow: 0 0 10px var(--rc, transparent); }
+.ship-name span { font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--rc, var(--dim)); opacity: 0.85; }
+
+/* ---------- Cykl (zastępuje FSD Boost) ---------- */
+.fsd-bar.busy { border-color: var(--line); filter: grayscale(0.7); opacity: 0.8; }
+.fsd-bar.busy .fsd-btn { color: var(--dim); }
+.cyc-end { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding: 3px 8px; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: var(--amber); background: rgba(10, 16, 28, 0.85); border: 1px solid var(--amber-d); }
+.cyc-end[hidden] { display: none; }
+.cyc-end .ico { width: 12px; height: 12px; }
+.cyc-end + .fsd-info { margin-left: 8px; }
+.fsd-sub { white-space: nowrap; }
+
+/* ---------- Panel cyklu na scenie (START / licznik z błyskawicą / CLAIM) ---------- */
+.cyc-panel { position: absolute; z-index: 4; left: 0; right: 0; top: 10px; display: flex; justify-content: center; text-align: center; padding: 0 10px; }
+.cyc-panel > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cyc-panel > div[hidden] { display: none; }
+.cyc-msg { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; color: #fff; text-shadow: 0 0 8px rgba(0, 0, 0, 0.9); max-width: 230px; line-height: 1.25; }
+.cyc-rew { font-family: var(--mono); font-size: 13px; font-weight: 800; color: #a3e635; text-shadow: 0 0 8px rgba(0, 0, 0, 0.9); }
+.cyc-btn { min-width: 132px; padding: 10px 26px; font-size: 15px; font-weight: 900; letter-spacing: 0.16em; color: #1a0f02; background: linear-gradient(#ffb04a, #ff8c1a); border: 1px solid #ffd08a; box-shadow: 0 0 18px rgba(255, 140, 26, 0.55); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); animation: fsdReady 1.4s infinite; cursor: pointer; }
+#cyc-run { flex-direction: row !important; gap: 8px; }
+.cyc-bolt { width: 40px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: #1a0f02; background: linear-gradient(#ffb04a, #ff8c1a); border: 1px solid #ffd08a; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); cursor: pointer; }
+.cyc-bolt.cd { filter: grayscale(0.8); opacity: 0.7; }
+.cyc-bolt .ico { width: 20px; height: 20px; }
+.cyc-pill { padding: 8px 18px; font-family: var(--mono); font-size: 17px; font-weight: 800; color: #fff; background: rgba(8, 16, 30, 0.85); border: 1px solid var(--cyan-d); box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
+.ship-name { top: 96px; }
+.odo { position: absolute; z-index: 3; left: 10px; bottom: 28px; display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 0 4px; padding: 5px 9px; background: rgba(8, 16, 30, 0.8); border: 1px solid var(--line); font-family: var(--mono); }
+.odo b { font-size: 16px; color: var(--dim); }
+.odo i { font-style: normal; font-size: 10px; color: var(--dim); }
+.odo span { grid-column: 1 / -1; font-size: 10px; color: var(--dim); }
+.odo.on { border-color: var(--cyan-d); }
+.odo.on b { color: var(--cyan); }
+.stage-stats { justify-content: flex-end; }
+
+.cyc-rew { display: flex; flex-direction: column; gap: 2px; align-items: center; line-height: 1.25; }
+.cyc-sub { font-size: 9px; letter-spacing: 0.1em; color: #cbd5e1; text-shadow: 0 0 6px #000; }
+/* Złota godzina: monety na ekranie głównym */
+.gh-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.gh-banner { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 10px; background: rgba(60, 40, 0, .85); border: 1px solid #f5b83d; color: #ffd36a; font-size: 11px; font-weight: 800; letter-spacing: 1px; white-space: nowrap; }
+.gh-coin { position: absolute; width: 42px; height: 42px; margin: -21px 0 0 -21px; border: 0; background: none; pointer-events: auto; filter: drop-shadow(0 0 8px rgba(255, 200, 60, .8)); animation: ghpulse 1.2s ease-in-out infinite; padding: 0; }
+.gh-coin img { width: 100%; height: 100%; display: block; pointer-events: none; }
+@keyframes ghpulse { 50% { transform: scale(1.14); } }
+.gh-coin.bone { width: 38px; height: 38px; margin: -19px 0 0 -19px; filter: drop-shadow(0 0 6px rgba(150, 220, 90, .55)); animation: none; opacity: .95; }
+.gh-coin.bone svg { width: 16px; height: 16px; }
+.gh-tile { position: absolute; top: 62px; left: 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 44px; padding: 4px 6px; border-radius: 10px; background: rgba(60, 40, 0, .85); border: 1px solid #f5b83d; color: #ffd36a; font-size: 11px; font-weight: 800; pointer-events: auto; }
+.gh-tile img { width: 30px; height: 30px; display: block; }
+
+.rail-btn .ui-img { width: 38px; height: 38px; }
+.rail-btn.ready .ui-img, .rail-btn.hot .ui-img { filter: none; }
+.stage-stats span + span { margin-left: 10px; }
+
+/* splash z logo */
+#splash { position: fixed; inset: 0; z-index: 9999; background: #02040a; display: grid; place-items: center; align-content: center; gap: 14px; transition: opacity .6s; }
+#splash img { width: 168px; height: 168px; filter: drop-shadow(0 0 22px rgba(80, 200, 255, .5)); }
+#splash b { color: var(--cyan, #5fd8ff); letter-spacing: 6px; font-size: 18px; }
+#splash.out { opacity: 0; pointer-events: none; }
+
+/* ---------- stany statku na ekranie głównym ---------- */
+.ship-wrap { transition: filter .6s, transform .6s; }
+.mine-fx, .ship-zzz, .away-sign { display: none; }
+/* ready = statek odpoczywa */
+.stage[data-ps="ready"] .ship-wrap { animation: none; transform: translateX(-50%) translateY(10px); filter: brightness(.55) saturate(.6); }
+.stage[data-ps="ready"] .flame { opacity: 0; animation: none; }
+.stage[data-ps="ready"] .navlight { animation-duration: 3.6s; }
+.stage[data-ps="ready"] .ship-zzz { display: block; position: absolute; left: 62%; top: -6px; pointer-events: none; }
+.ship-zzz i { position: absolute; font-style: normal; font-weight: 900; color: #cfe9ff; text-shadow: 0 0 8px #38bdf8; opacity: 0; animation: zzz 3s ease-in infinite; }
+.ship-zzz i:nth-child(1) { font-size: 14px; animation-delay: 0s; } .ship-zzz i:nth-child(2) { font-size: 18px; animation-delay: 1s; } .ship-zzz i:nth-child(3) { font-size: 24px; animation-delay: 2s; }
+@keyframes zzz { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .95; } 100% { transform: translate(26px, -52px); opacity: 0; } }
+/* idle = gotowy do pracy, "merda ogonem": silniki na wolnych obrotach i kołysanie */
+.stage[data-ps="idle"] .flame { animation: flameIdle 1.6s ease-in-out infinite alternate; }
+@keyframes flameIdle { from { transform: scaleY(.45); opacity: .55; } to { transform: scaleY(.95); opacity: 1; } }
+/* run = kopanie: wiązka lasera, skała, iskry */
+.stage[data-ps="run"] .flame { animation-duration: .07s; }
+.stage[data-ps="run"] .mine-fx { display: block; position: absolute; left: 97%; top: 79%; width: 0; height: 0; pointer-events: none; }
+.fx-beam { position: absolute; left: -1.5px; bottom: 0; width: 3px; height: 34cqw; border-radius: 2px; background: linear-gradient(to top, #fff 0%, #7fe3ff 40%, rgba(56, 189, 248, .25) 100%); box-shadow: 0 0 8px #38bdf8, 0 0 18px rgba(56, 189, 248, .6); transform-origin: 50% 100%; transform: rotate(70deg); animation: beamFlick .12s infinite alternate; }
+@keyframes beamFlick { from { opacity: .75; filter: brightness(.9); } to { opacity: 1; filter: brightness(1.4); } }
+.fx-rock { position: absolute; left: 21cqw; top: -22.6cqw; width: 22cqw; height: 22cqw; animation: rockShake .16s infinite alternate; filter: drop-shadow(0 0 6px rgba(255, 140, 26, .6)); }
+.fx-burst { position: absolute; left: 17cqw; top: -26.6cqw; width: 30cqw; height: 30cqw; background: center / contain no-repeat; animation: burstPulse .45s ease-out infinite; mix-blend-mode: screen; }
+@keyframes burstPulse { 0% { transform: scale(.35); opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
+@keyframes rockShake { from { transform: translate(-2px, 1px) rotate(-3deg); } to { transform: translate(2px, -1px) rotate(3deg); } }
+.fx-spark { position: absolute; left: 32cqw; top: -12cqw; width: 4px; height: 4px; border-radius: 50%; background: #ffb84d; box-shadow: 0 0 6px #ff8c1a; opacity: 0; animation: spark 0.7s linear infinite; }
+.fx-spark.s2 { animation-delay: .23s; --dx: 26px; } .fx-spark.s3 { animation-delay: .46s; --dx: -22px; } .fx-spark.s1 { --dx: 6px; }
+@keyframes spark { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--dx, 10px), -34px); } }
+/* away = statek poza bazą, zostaje tabliczka */
+.stage[data-ps="away"] .ship-wrap, .stage[data-ps="away"] .ship-name { display: none; }
+.stage[data-ps="away"] .away-sign { display: grid; align-content: center; gap: 3px; position: absolute; z-index: 2; left: 50%; bottom: 18%; width: min(78%, 280px); transform: translateX(-50%); padding: 28% 8% 5% 15%; container-type: inline-size; text-align: center; background: center / 100% 100% no-repeat; animation: signSway 4s ease-in-out infinite; transform-origin: 50% 0; pointer-events: none; }
+.away-sign b { font-size: 9cqw; letter-spacing: .06em; line-height: 1.15; color: #ffd089; text-shadow: 0 0 8px rgba(255, 160, 40, .5); }
+.away-sign em { font-style: normal; font-size: 6.6cqw; letter-spacing: .1em; color: #e6f2ff; }
+.away-sign span { font-size: 4.8cqw; letter-spacing: .16em; color: var(--cyan); opacity: .9; }
+@keyframes signSway { 0%, 100% { transform: translateX(-50%) rotate(-1.2deg); } 50% { transform: translateX(-50%) rotate(1.2deg); } }
+
+.ship-wrap { transition: filter .6s, transform .6s, left .9s ease; }
+.stage[data-ps="run"] .ship-wrap { left: 38%; }
+
+/* END CYCLE: czytelne stany + postęp cyklu w liczniku */
+.cyc-bolt { flex-direction: column; gap: 0; height: 44px; width: 46px; box-shadow: 0 0 12px rgba(255, 140, 26, .55); animation: fsdReady 1.6s infinite; }
+.cyc-bolt .ico { width: 18px; height: 18px; }
+.cyc-bolt small { font-size: 9px; font-weight: 800; letter-spacing: .06em; line-height: 1; margin-top: 1px; }
+.cyc-bolt.cd { filter: none; opacity: 1; animation: none; box-shadow: none; color: #7f93ad; background: linear-gradient(#142238, #0b1424); border: 1px solid #2b4466; }
+.cyc-bolt.cd small { color: #9fb4d0; }
+.cyc-pill { --cp: 0%; display: grid; align-items: center; background: linear-gradient(90deg, rgba(14, 116, 144, .75) var(--cp), rgba(8, 16, 30, .85) var(--cp)); }
+.cyc-pill { white-space: nowrap; padding: 10px 6px; font-size: 15px; text-align: center; flex: 1 1 auto; min-width: 0; }
+.cyc-bolt { width: 42px; flex: none; }
+
+/* END CYCLE jako piorun: wypełnia się od dołu, gotowy = flash */
+.cyc-bolt, .cyc-bolt.cd { width: 52px; height: 60px; background: none; border: 0; clip-path: none; box-shadow: none; animation: none; filter: none; opacity: 1; padding: 0; gap: 2px; color: #9fb4d0; }
+.cyc-bolt .bz { position: relative; display: block; width: 44px; height: 44px; }
+.cyc-bolt .bz-base, .cyc-bolt .bz-fill { position: absolute; inset: 0; }
+.cyc-bolt .bz svg, .cyc-bolt .bz img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cyc-bolt .bz-base { filter: grayscale(1) brightness(.38) contrast(1.15); }
+.cyc-bolt .bz-fill { clip-path: inset(calc(100% - var(--f, 0%)) 0 0 0); filter: drop-shadow(0 0 3px rgba(255, 170, 60, .6)); transition: clip-path .9s linear; }
+.cyc-bolt.ready small { color: #ffb04a; }
+.cyc-bolt.ready .bz-fill { animation: boltFlash .9s ease-in-out infinite alternate; }
+.cyc-bolt .bz-fx { display: none; position: absolute; inset: -6px; pointer-events: none; }
+.cyc-bolt.ready .bz-fx { display: block; }
+.cyc-bolt .bz-fx::before, .cyc-bolt .bz-fx::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; border: 2px solid rgba(255, 190, 90, .9); animation: boltRing 1.6s ease-out infinite; }
+.cyc-bolt .bz-fx::after { animation-delay: .8s; }
+.cyc-bolt.ready .bz::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 8%, rgba(255, 200, 100, .55) 10%, transparent 14% 33%, rgba(255, 200, 100, .45) 35%, transparent 39% 58%, rgba(255, 200, 100, .55) 60%, transparent 64% 83%, rgba(255, 200, 100, .45) 85%, transparent 89%); -webkit-mask: radial-gradient(circle, transparent 40%, #000 42%, #000 100%); mask: radial-gradient(circle, transparent 40%, #000 42%, #000 100%); animation: boltSpin 3s linear infinite; }
+@keyframes boltFlash { from { filter: drop-shadow(0 0 3px #ffb04a) brightness(1); } to { filter: drop-shadow(0 0 8px #ffd27a) drop-shadow(0 0 16px #ff8c1a) brightness(1.4); } }
+@keyframes boltRing { from { transform: scale(.55); opacity: .95; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes boltSpin { to { transform: rotate(360deg); } }
+
+/* pasek cyklu: stalowa ramka (9-slice) + płynąca lawa odsłaniana wraz z postępem */
+@property --cp { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.cyc-pill { position: relative; isolation: isolate; border: 0; padding: 14px 8px; min-height: 46px; box-sizing: border-box; clip-path: none; background: none; box-shadow: none; transition: --cp .9s linear; font-size: 14px; letter-spacing: 0; text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 3px #000; filter: drop-shadow(0 0 8px rgba(255, 120, 30, .3)); }
+.cyc-pill::before { content: ''; position: absolute; inset: 6px 7px; z-index: -1; transition: none; width: auto; margin: 0; box-shadow: none; animation: lavaFlow 16s linear infinite, lavaPulse 2.4s ease-in-out infinite alternate;
+  background: linear-gradient(90deg, transparent calc(var(--cp) - 9px), rgba(255, 190, 80, .9) var(--cp)), linear-gradient(180deg, rgba(0, 0, 0, .35), transparent 30%, transparent 70%, rgba(0, 0, 0, .35)), var(--lava) 0 0 / 330px 100% repeat-x, #1a0a04;
+  clip-path: inset(0 calc(100% - var(--cp)) 0 0); }
+.cyc-pill::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; margin: 0; box-shadow: none; transition: none; box-sizing: border-box; border: 12px solid transparent; border-image: var(--frame) 60 / 12px stretch; background: none; }
+@keyframes lavaFlow { to { background-position: 0 0, 0 0, -330px 0, 0 0; } }
+@keyframes lavaPulse { from { filter: brightness(.92) saturate(1); } to { filter: brightness(1.18) saturate(1.15); } }
+.cyc-pill { flex: 1 1 0; min-width: 0; }
+
+/* pasek cyklu: stalowa ramka + energia (cyan) zamiast lawy */
+.cyc-pill::before { animation: cycStripes 1.2s linear infinite; clip-path: inset(0 calc(100% - var(--cp)) 0 0);
+  background: linear-gradient(90deg, transparent calc(var(--cp) - 8px), rgba(210, 250, 255, .95) var(--cp)), repeating-linear-gradient(115deg, rgba(255, 255, 255, .14) 0 6px, transparent 6px 14px), linear-gradient(180deg, #2bc4f0 0%, #0f86b0 55%, #0a5a7c 100%), #06121e;
+  background-size: 100% 100%, 28px 100%, 100% 100%, 100% 100%; filter: none; }
+@keyframes cycStripes { to { background-position: 0 0, 28px 0, 0 0, 0 0; } }
+
+/* START / COLLECT / CLAIM: ta sama ramka, w środku płynąca lawa, ten sam rozmiar co pasek */
+.cyc-btn { position: relative; isolation: isolate; min-width: 150px; min-height: 48px; padding: 12px 22px; border: 0; background: none; clip-path: none; box-shadow: none; animation: none; color: #fff; font-size: 16px; font-weight: 900; letter-spacing: .14em; text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 3px #000; filter: drop-shadow(0 0 10px rgba(255, 120, 30, .5)); cursor: pointer; }
+.cyc-btn::before { content: ''; position: absolute; inset: 6px 7px; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 30%, transparent 70%, rgba(0, 0, 0, .3)), var(--lava) 0 0 / 330px 100% repeat-x, #1a0a04; animation: lavaFlow 12s linear infinite, lavaPulse 1.8s ease-in-out infinite alternate; }
+.cyc-btn::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; box-sizing: border-box; border: 12px solid transparent; border-image: var(--frame) 60 / 12px stretch; }
+.cyc-btn:active { transform: translateY(1px); filter: drop-shadow(0 0 6px rgba(255, 120, 30, .5)) brightness(.9); }
+
+/* stan RUN: komunikat jak przy START, pasek z piorunem na tej samej wysokości co przycisk */
+#cyc-run { flex-direction: column !important; align-items: center; gap: 6px; }
+#cyc-run .cyc-row { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
+#cyc-run .cyc-pill { flex: none; width: 128px; min-height: 48px; }
+#cyc-run .cyc-row { height: 48px; }
+#cyc-run .cyc-bolt { margin: -6px 0; flex: none; }
+/* pasek cyklu = ten sam rozmiar co START */
+.cyc-btn { min-width: 144px; width: 144px; min-height: 48px; height: 48px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; }
+#cyc-run .cyc-pill { width: 144px; height: 48px; min-height: 48px; padding: 0 8px; display: flex; align-items: center; justify-content: center; }
+#cyc-run .cyc-bolt { width: 46px; }
+#cyc-run .cyc-row { gap: 4px; }
+/* pasek dokładnie pod START (wyśrodkowany), piorun zachodzi na jego lewy kraniec */
+#cyc-run .cyc-row { position: relative; }
+#cyc-run .cyc-bolt { position: absolute; z-index: 5; top: -6px; margin: 0; left: calc(50% - 72px - 26px); }
+
+/* piorun gotowy: iskra z ogonem krąży po obrysie jak wąż (bez kręgów i obracających się promieni) */
+.cyc-bolt .bz-fx, .cyc-bolt.ready .bz-fx, .cyc-bolt.ready .bz::before { display: none !important; }
+.bz-snake { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 0 2px #ff9a2a) drop-shadow(0 0 4px rgba(255, 140, 26, .8)); }
+.cyc-bolt.ready .bz-snake { display: block; }
+.bz-snake path { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 3.4 96.6; stroke-width: calc(9 - var(--k) * .5); opacity: calc(1 - var(--k) * .07);
+  animation: boltSnake 1.9s linear infinite; animation-delay: calc(-1.9s + var(--k) * .045s); }
+@keyframes boltSnake { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+@keyframes boltFlash { from { filter: drop-shadow(0 0 2px #ffb04a) brightness(1); } to { filter: drop-shadow(0 0 5px #ff9a2a) brightness(1.15); } }
+/* piorun: stalowa ramka nie ciemnieje, gaśnie tylko rdzeń (osobna grafika); iskra tylko gdy gotowy */
+.cyc-bolt .bz-base { filter: none; }
+.cyc-bolt.cd .bz-snake { display: none !important; }
+.cyc-bolt.ready:not(.cd) .bz-snake { display: block; }
+/* nazwa lasera niżej, żeby podpis pod piorunem na nią nie nachodził (stała pozycja we wszystkich stanach) */
+.ship-name { top: 108px; }
+.cyc-btn[hidden] { display: none !important; }
