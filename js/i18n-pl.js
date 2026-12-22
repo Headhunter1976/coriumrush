@@ -801,5 +801,6 @@
     [/^Minimum deposit: (.+) TON$/, 'Minimalna wpłata: $1 TON'],
     [/^Payment failed: (.+)$/, 'Płatność nie powiodła się: $1']
   ]);
+  I.addX([[/^Next spin in <b>(.+)<\/b>\.$/, 'Następny obrót za <b>$1</b>.']]);
   I.addX([[/^STEP (\d+)\/(\d+)$/, 'KROK $1/$2']]);
 })();

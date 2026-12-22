@@ -24,7 +24,7 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   };
 
-  GI.fmtCr = (n) => { n = Number(n) || 0; return Number.isInteger(n) || Math.abs(n) >= 1000 ? GI.fmt(n) : (Math.floor(n * 100 + 1e-6) / 100).toFixed(2).replace(/\.?0+$/, ''); };
+  GI.fmtCr = (n) => { n = Number(n) || 0; return Number.isInteger(n) || Math.abs(n) >= 100 ? GI.fmt(n) : (Math.floor(n * 100 + 1e-6) / 100).toFixed(2).replace(/\.?0+$/, ''); };
   GI.fmt = function (n, dec) {
     n = Number(n) || 0;
     const a = Math.abs(n);

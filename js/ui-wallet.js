@@ -89,7 +89,7 @@
     const free = dwFree(), pct = GI.discPct();
     const left = ((dwDay() + 1) * 864e5 - Date.now()) / 1000;
     return `<div class="card wheel-card dw-card"><h3>DISCOUNT WHEEL</h3>
-      <div class="sub">One free spin per day (00:00 UTC). The bigger the discount, the lower the chance. The prize applies to your <b>next purchase</b> in the Store or in Outfitting.${free ? '' : ' Next spin in <b>' + GI.fmtTime(left) + '</b>.'}</div>
+      <div class="sub">One free spin per day (00:00 UTC). The bigger the discount, the lower the chance. The prize applies to your <b>next purchase</b> in the Store or in Outfitting.</div>${free ? '' : '<div class="sub">Next spin in <b>' + GI.fmtTime(left) + '</b>.</div>'}
       ${pct ? `<div class="dw-have">YOUR DISCOUNT <b>−${pct}%</b> · applied automatically to the next purchase</div>` : ''}
       <div class="wh-wrap"><div class="wh-pin"></div>
         <svg class="wh" id="dwh" viewBox="0 0 300 300">${secs}</svg>
