@@ -12,6 +12,7 @@
 
   const TABS = [
     { id: 'store', n: 'STORE', icon: 'gift' },
+    { id: 'swap', n: 'EXCHANGE', icon: 'deposit' },
     { id: 'bank', n: 'DEPOSIT / WITHDRAW', icon: 'deposit' },
     { id: 'hist', n: 'BALANCE HISTORY', icon: 'history' },
     { id: 'refs', n: 'REFS', icon: 'users' },
@@ -165,25 +166,66 @@
   /* =======================================================
      DEPOSIT / WITHDRAW  (tryb lokalny / testowy)
      ======================================================= */
-  const CORIUM_PER_TON = 100;    // 1 TON (test) = 100 CORIUM
+  /* ---------- Wymiana: testowy TON (z połączonego portfela) -> EMBERS ---------- */
+  const EXCH_RATE = () => (GI.chain && GI.chain.depInfo && GI.chain.depInfo.rate) || 100;
+  const EXCH_MIN = () => (GI.chain && GI.chain.depInfo && GI.chain.depInfo.min) || 0.05;
+  const bonusPct = (ton) => (ton >= 5 ? 12 : ton >= 2 ? 8 : ton >= 1 ? 5 : 0);      // te same progi ma serwer
+  const embFor = (ton) => Math.floor(ton * EXCH_RATE() * (1 + bonusPct(ton) / 100) + 1e-9);
+  const PACKS = [0.1, 0.5, 1, 2, 5, 10];
+  const depWaiting = () => !!(GI.S.ui.depWait && Date.now() < GI.S.ui.depWait);
+  const tonTxt = (x) => String(+x.toFixed(4));
+
+  function connectBarHTML() {
+    const w = GI.S.wallet, C = GI.chain;
+    if (!C || !C.url()) return '<div class="sub warn">Exchange works only on the server-enabled build.</div>';
+    if (!w.connected || !w.tc) return `<div class="sub">Connect a wallet first.</div><div class="btn-row">${GI.btn('CONNECT WALLET', 'bank.connect', { cls: 'primary', icon: 'link' })}</div>`;
+    return `<div class="kv"><span>Paying from</span><b class="addr">${esc(shortAddr(w.addr))}</b></div>`;
+  }
+  function depStatusHTML() {
+    const C = GI.chain, d = C && C.dep, S = GI.S;
+    const rows = ((d && d.list) || []).map((x) => `<div class="kv"><span>${esc(GI.fmtDate(x.t))} · ${tonTxt(x.ton)} TON</span><b class="up">+${GI.fmt(x.embers)} EMBERS</b></div>`).join('');
+    return `${depWaiting() ? '<div class="sub"><span class="chip amber">WAITING FOR THE BLOCKCHAIN…</span> This usually takes under a minute.</div>' : ''}
+      ${C && C.depErr ? `<div class="sub warn">${esc(C.depErr)}</div>` : ''}
+      ${rows ? '<h3 style="margin-top:10px">LAST DEPOSITS</h3>' + rows : ''}
+      <div class="btn-row">${GI.btn('CHECK DEPOSITS', 'dep.check', { cls: 'ghost sm', icon: 'history', off: !(C && C.available()) })}</div>`;
+  }
+  function swapHTML() {
+    const w = GI.S.wallet, C = GI.chain, ready = !!(C && C.available() && w.connected && w.tc) && !depBusy && !depWaiting();
+    const cards = PACKS.map((ton, i) => {
+      const bp = bonusPct(ton), emb = embFor(ton), n = 1 + Math.min(2, Math.floor(i / 2)), img = GI.IMG && GI.IMG.cur_cr;
+      return `<div class="card store-card">${bp ? `<span class="chip on">+${bp}% BONUS</span>` : '<span style="height:21px"></span>'}
+        <div class="sc-art swap-art">${img ? `<img src="${img}" alt="" style="height:${34 + i * 9}px">`.repeat(n) : GI.curIcon('cr')}</div>
+        <h3>${GI.fmt(emb)} EMBERS</h3>
+        <div class="sub">${GI.fmt(ton * EXCH_RATE())} base${bp ? ' + ' + GI.fmt(emb - ton * EXCH_RATE()) + ' bonus' : ''}</div>
+        ${GI.btn(tonTxt(ton) + ' TON', 'swap.buy', { cls: 'sm block cyan', data: { id: String(ton) }, off: !ready })}</div>`;
+    }).join('');
+    return `<div class="card"><h3>EXCHANGE TON → EMBERS</h3>
+        <div class="sub warn">TESTNET only: free test TON, no real value. Pay from your connected wallet.</div>
+        <div class="kv"><span>Rate</span><b>1 TON = ${GI.fmt(EXCH_RATE())} EMBERS</b></div>
+        ${connectBarHTML()}${depStatusHTML()}</div>
+      <div class="store-grid">${cards}</div>
+      <div class="sub">Want a different amount? Use the DEPOSIT / WITHDRAW tab.</div>`;
+  }
   function bankHTML() {
-    const S = GI.S, w = S.wallet, b = S.ui.bank || (S.ui.bank = { mode: 'dep', amt: '' });
+    const S = GI.S, w = S.wallet, b = S.ui.bank || (S.ui.bank = { amt: '' }), C = GI.chain;
+    const ready = !!(C && C.available() && w.connected && w.tc) && !depBusy && !depWaiting();
     return `<div class="card"><h3>ACCOUNT BALANCE</h3>
         <div class="bal-row"><div class="bal corium">${GI.curIcon('corium')}<b>${GI.fmt(S.corium, 2)}</b><em>CORIUM</em></div>
           <div class="bal scrap">${GI.curIcon('scrap')}<b>${GI.fmt(S.scrap)}</b><em>SCRAP</em></div>
           <div class="bal cr">${GI.curIcon('cr')}<b>${GI.fmtCr(S.cr)}</b><em>EMBERS</em></div></div>
-        <div class="sub">${GI.mode() === 'test' ? 'Rate: 1 TON = ' + CORIUM_PER_TON + ' CORIUM (test mode)' : 'CORIUM is earned only in the Anomaly Mine'}</div></div>
-      ${chainCardHTML()}
+        <div class="sub">Rate: 1 TON = ${GI.fmt(EXCH_RATE())} EMBERS (test TON). CORIUM is earned only in the Anomaly Mine and can be withdrawn below.</div></div>
       <div class="card"><h3>WALLET</h3>
         <div class="kv"><span>Status</span><span class="chip ${w.connected ? 'on' : ''}">${w.connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div>
         ${w.connected ? `<div class="kv"><span>Address</span><b class="addr">${esc(w.tc ? shortAddr(w.addr) : w.addr)}</b></div>` : GI.tc && GI.tc.available() ? '' : `<input type="text" id="wal-addr" placeholder="Wallet address (test)" maxlength="64" value="${esc(S.ui.addrDraft || '')}" autocomplete="off">`}
         <div class="btn-row">${GI.btn(w.connected ? 'DISCONNECT' : 'CONNECT WALLET', 'bank.connect', { cls: w.connected ? 'danger' : 'primary', icon: 'link' })}</div>
         <div class="sub warn">${GI.tc && GI.tc.available() ? 'Connects through TON Connect (TESTNET only). The game only sees your public address.' : 'Local test mode: no real blockchain transactions. In the Telegram release this panel connects to TON Connect.'}</div></div>
-      <div class="card"><div class="kv"><span>Operation</span>${sw('bank.mode', b.mode, [['dep', 'DEPOSIT'], ['wd', 'WITHDRAW']])}</div>
-        <input type="number" id="bank-amt" min="0" step="1" inputmode="decimal" placeholder="${b.mode === 'dep' ? 'Amount of TON' : 'Amount of CORIUM'}" value="${esc(b.amt)}">
+      <div class="card"><h3>DEPOSIT TON → EMBERS</h3>
+        <input type="number" id="bank-amt" min="0" step="0.01" inputmode="decimal" placeholder="Amount of TON" value="${esc(b.amt)}">
         <div class="sub" id="bank-prev"></div>
-        <div class="btn-row">${GI.btn(b.mode === 'dep' ? 'DEPOSIT' : 'WITHDRAW', 'bank.go', { cls: 'cyan', icon: b.mode === 'dep' ? 'deposit' : 'withdraw', off: !w.connected || GI.mode() !== 'test' })}</div>
-        ${GI.mode() !== 'test' ? '<div class="sub warn">Disabled during the test: CORIUM can only be mined in the Anomaly Mine.</div>' : (w.connected ? '' : '<div class="sub">Connect a wallet first.</div>')}</div>`;
+        <div class="btn-row">${GI.btn('DEPOSIT', 'bank.go', { cls: 'cyan', icon: 'deposit', off: !ready })}</div>
+        ${w.connected && w.tc ? '' : '<div class="sub">Connect a wallet first.</div>'}
+        ${depStatusHTML()}</div>
+      ${chainCardHTML()}`;
   }
   /* ---------- Wypłata CORIUM na TON TESTNET (serwer: testy rodzinne) ---------- */
   const shortAddr = (a) => (a && a.length > 14 ? a.slice(0, 6) + '…' + a.slice(-6) : a || '');
@@ -232,10 +274,9 @@
   }
 
   const bankPrev = () => {
-    const b = GI.S.ui.bank, a = parseFloat(b.amt) || 0, e = document.getElementById('bank-prev');
-    if (e) e.textContent = b.mode === 'dep' ? `You get: ${GI.fmt(a * CORIUM_PER_TON, 1)} CORIUM` : `You get: ${(a / CORIUM_PER_TON).toFixed(2)} TON (min. 100 CORIUM)`;
+    const a = parseFloat(GI.S.ui.bank.amt) || 0, e = document.getElementById('bank-prev');
+    if (e) e.textContent = a >= EXCH_MIN() ? `You get: ${GI.fmt(embFor(a))} EMBERS` + (bonusPct(a) ? ` (incl. +${bonusPct(a)}% bonus)` : '') : `Minimum deposit: ${EXCH_MIN()} TON`;
   };
-  GI.on('bank.mode', (el) => { GI.S.ui.bank.mode = el.dataset.id; W.render(); });
   GI.on('bank.connect', () => {
     const w = GI.S.wallet;
     if (GI.tc && GI.tc.available() && (!GI.tc.ui || w.tc || !w.connected) && GI.tc.toggle()) return;
@@ -249,22 +290,59 @@
     GI.toast(w.connected ? 'Wallet connected (test)' : 'Wallet disconnected', 'ok');
     after();
   });
-  GI.on('bank.go', () => {
-    const S = GI.S, b = S.ui.bank, a = parseFloat(b.amt);
-    if (GI.mode() !== 'test') { GI.toast('Deposit and withdrawal are disabled during the test. CORIUM comes only from the mine.', 'err'); return; }
-    if (!S.wallet.connected) return;
-    if (!(a > 0)) { GI.toast('Enter an amount', 'err'); return; }
-    if (b.mode === 'dep') {
-      GI.add('corium', a * CORIUM_PER_TON, 'Deposit (test): ' + a + ' TON');
-      GI.toast('Deposited ' + GI.fmt(a * CORIUM_PER_TON, 1) + ' CORIUM', 'ok');
-    } else {
-      if (a < 100) { GI.toast('Minimum withdrawal: 100 CORIUM', 'err'); return; }
-      if (!GI.spend('corium', a, 'Withdraw (test): ' + (a / CORIUM_PER_TON).toFixed(2) + ' TON')) return;
-      GI.toast('Withdrawn (test): ' + (a / CORIUM_PER_TON).toFixed(2) + ' TON', 'ok');
+  /* ---- wpłata: przelew z połączonego portfela na adres serwera, potem serwer sprawdza blockchain ---- */
+  let depBusy = false, polling = false;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function pollDeposit() {
+    if (polling) return;
+    polling = true;
+    const C = GI.chain;
+    while (depWaiting()) {
+      await sleep(6000);
+      if (document.hidden) continue;
+      const before = GI.S.dEmb || 0;
+      await C.depCheck(true);
+      if ((GI.S.dEmb || 0) > before) { GI.S.ui.depWait = 0; break; }
     }
-    b.amt = '';
-    GI.tg.haptic('success');
-    after();
+    polling = false;
+    if (GI.S.ui.depWait && !depWaiting()) { GI.S.ui.depWait = 0; GI.toast('Payment not seen yet. Use CHECK DEPOSITS in a minute.', 'err'); }
+    if (GI.tab === 'wallet') W.render();
+  }
+  async function depositTon(ton) {
+    const C = GI.chain, S = GI.S;
+    if (depBusy || depWaiting()) return;
+    if (!C || !C.available()) { GI.toast('Open the game inside Telegram', 'err'); return; }
+    if (!S.wallet.connected || !S.wallet.tc) { GI.toast('Connect a wallet first.', 'err'); return; }
+    if (!(ton > 0)) { GI.toast('Enter an amount', 'err'); return; }
+    depBusy = true; W.render();
+    try {
+      const info = await C.depGetInfo();
+      if (!info || !info.ok) { GI.toast((info && info.error) || 'Server error', 'err'); return; }
+      if (ton < info.min - 1e-9) { GI.toast('Minimum deposit: ' + info.min + ' TON', 'err'); return; }
+      const r = await GI.tc.send(info.addr, Math.round(ton * 1e9), info.comment);
+      if (!r.ok) { GI.toast(r.error, 'err'); return; }
+      S.ui.depWait = Date.now() + 5 * 60000; S.ui.bank.amt = '';
+      GI.toast('Payment sent. Waiting for the blockchain…', 'ok'); GI.tg.haptic('success');
+      pollDeposit();
+    } catch (e) { GI.toast('No connection to the server', 'err'); }
+    finally { depBusy = false; GI.save(); if (GI.tab === 'wallet') W.render(); }
+  }
+  if (GI.chain) GI.chain.onDeposit = (diff) => {
+    GI.S.ui.depWait = 0;
+    GI.rewardScreen({ title: 'DEPOSIT RECEIVED', sub: 'Test TON exchanged for EMBERS', art: GI.IMG && GI.IMG.cur_cr ? `<img class="cap-img" src="${GI.IMG.cur_cr}" alt="" draggable="false">` : '', confetti: true, btn: 'COLLECT',
+      big: `<div class="rw-amt">+${GI.fmt(diff)}</div><div class="rw-lab">EMBERS</div>`, onClose: () => { if (GI.tab === 'wallet') W.render(); } });
+    if (GI.tab === 'wallet') W.render();
+  };
+  GI.on('bank.go', () => depositTon(parseFloat(GI.S.ui.bank.amt)));
+  GI.on('swap.buy', (el) => depositTon(parseFloat(el.dataset.id)));
+  GI.on('dep.check', async () => {
+    const C = GI.chain; if (!C || !C.available()) return;
+    const before = GI.S.dEmb || 0;
+    GI.toast('Checking the blockchain…');
+    const j = await C.depCheck(true);
+    if (!j) GI.toast('No connection to the server', 'err');
+    else if ((GI.S.dEmb || 0) === before) GI.toast(C.depErr || 'No new deposits found yet', C.depErr ? 'err' : undefined);
+    if (GI.tab === 'wallet') W.render();
   });
 
   /* =======================================================
@@ -424,7 +502,7 @@
   W.render = function () {
     const t = tab(), root = document.getElementById('view-wallet');
     const scroll = root.scrollTop;
-    const body = { store: storeHTML, bank: bankHTML, hist: histHTML, refs: refsHTML, stake: stakeHTML, active: activeHTML }[t]();
+    const body = { store: storeHTML, swap: swapHTML, bank: bankHTML, hist: histHTML, refs: refsHTML, stake: stakeHTML, active: activeHTML }[t]();
     root.innerHTML = `<div class="tab-wrap">${GI.subtabs(TABS, t, 'wallet.tab')}<div class="tab-body">${body}</div></div>`;
     root.scrollTop = scroll;
     const on = (id, ev, fn) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, fn); };
@@ -435,6 +513,7 @@
     on('stk-amt', 'input', (e) => { stk().amt = e.target.value; stkPrev(); });
     on('stk-test', 'change', (e) => { GI.S.wallet.test = e.target.checked; W.render(); });
     if (t === 'bank') { bankPrev(); GI.chain && GI.chain.refresh(); }
+    if ((t === 'bank' || t === 'swap') && GI.chain && GI.chain.available()) { if (!GI.chain.depInfo && !GI.chain.depTried) { GI.chain.depTried = true; GI.chain.depGetInfo().then(() => { if (GI.tab === 'wallet' && tab() === t && !depBusy) W.render(); }).catch(() => {}); } if (depWaiting()) pollDeposit(); }
     if (t === 'stake') stkPrev();
   };
 

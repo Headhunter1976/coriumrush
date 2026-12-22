@@ -483,6 +483,7 @@
     [/^(\d+) min<br>\+(\d+)% capacity$/, '$1 min<br>+$2% pojemności'],
     [/^LEVEL (\d+) · needs (\d+) friends$/, 'POZIOM $1 · wymaga $2 znajomych'],
     [/^BUY (\d+) (CORIUM|EMBERS)$/, 'KUP $1 $2'],
+    [/^You get: (.+) EMBERS(?: \(incl\. \+(\d+)% bonus\))?$/, (m, a, b) => 'Dostajesz: ' + a + ' EMBERS' + (b ? ' (z premią +' + b + '%)' : '')],
     [/^You get: (.+)$/, 'Dostajesz: $1'],
     [/^CLAIM \+(\d+)(?:\.(\d+))?%$/, (m, a, b) => 'ODBIERZ +' + a + (b ? ',' + b : '') + '%'],
     [/^AUTOSCAN \+(\d+)$/, 'AUTOSKAN +$1'],
@@ -764,6 +765,41 @@
     [/^The shuttle lost contact with (.+)\. The fee is lost, but the black box was recovered\.$/, (m, x) => 'Wahadłowiec stracił kontakt: ' + T(x) + '. Opłata przepadła, ale czarna skrzynka została odzyskana.'],
     [/^(.+): nothing useful this time\.(.*)$/, (m, x, r) => T(x) + ': tym razem nic przydatnego.' + r],
     [/^\+(\d+) EXP$/, '+$1 PD']
+  ]);
+  I.add({
+    "EXCHANGE": "WYMIANA",
+    "EXCHANGE TON → EMBERS": "WYMIANA TON → EMBERS",
+    "DEPOSIT TON → EMBERS": "WPŁATA TON → EMBERS",
+    "TESTNET only: free test TON, no real value. Pay from your connected wallet.": "Tylko TESTNET: darmowy testowy TON bez realnej wartości. Płacisz z połączonego portfela.",
+    "Rate": "Kurs",
+    "Paying from": "Płacisz z",
+    "WAITING FOR THE BLOCKCHAIN…": "CZEKAM NA BLOCKCHAIN…",
+    "This usually takes under a minute.": "Zwykle trwa to poniżej minuty.",
+    "LAST DEPOSITS": "OSTATNIE WPŁATY",
+    "CHECK DEPOSITS": "SPRAWDŹ WPŁATY",
+    "Want a different amount? Use the DEPOSIT / WITHDRAW tab.": "Chcesz inną kwotę? Użyj zakładki WPŁATA / WYPŁATA.",
+    "Amount of TON": "Ilość TON",
+    "Exchange works only on the server-enabled build.": "Wymiana działa tylko w wersji połączonej z serwerem.",
+    "Open the game inside Telegram": "Otwórz grę w Telegramie",
+    "Enter an amount": "Wpisz kwotę",
+    "Payment cancelled": "Płatność anulowana",
+    "Payment sent. Waiting for the blockchain…": "Płatność wysłana. Czekam na blockchain…",
+    "Payment not seen yet. Use CHECK DEPOSITS in a minute.": "Płatności jeszcze nie widać. Za minutę użyj SPRAWDŹ WPŁATY.",
+    "Checking the blockchain…": "Sprawdzam blockchain…",
+    "No new deposits found yet": "Nie znaleziono jeszcze nowych wpłat",
+    "Could not read the blockchain right now": "Nie udało się teraz odczytać blockchaina",
+    "Deposits are not configured on the server yet": "Wpłaty nie są jeszcze skonfigurowane na serwerze",
+    "DEPOSIT RECEIVED": "WPŁATA PRZYJĘTA",
+    "Test TON exchanged for EMBERS": "Testowy TON wymieniony na EMBERS",
+    "No connection to the server": "Brak połączenia z serwerem"
+  });
+  I.addX([
+    [/^1 TON = (.+) EMBERS$/, '1 TON = $1 EMBERS'],
+    [/^Rate: 1 TON = (.+) EMBERS \(test TON\)\. CORIUM is earned only in the Anomaly Mine and can be withdrawn below\.$/, 'Kurs: 1 TON = $1 EMBERS (testowy TON). CORIUM zdobywa się tylko w Kopalni Anomalii i można go wypłacić poniżej.'],
+    [/^(.+) base(?: \+ (.+) bonus)?$/, (m, a, b) => a + ' bazowo' + (b ? ' + ' + b + ' premii' : '')],
+    [/^\+(\d+)% BONUS$/, '+$1% PREMII'],
+    [/^Minimum deposit: (.+) TON$/, 'Minimalna wpłata: $1 TON'],
+    [/^Payment failed: (.+)$/, 'Płatność nie powiodła się: $1']
   ]);
   I.addX([[/^STEP (\d+)\/(\d+)$/, 'KROK $1/$2']]);
 })();

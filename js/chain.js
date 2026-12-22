@@ -80,12 +80,44 @@
     }
   };
 
+
+  /* ---------- Wpłaty TON (testnet) -> EMBERS ---------- */
+  C.dep = null; C.depInfo = null; C.depErr = ''; C.onDeposit = null;
+  /* serwer zwraca łączną sumę EMBERS z wpłat; gra dolicza tylko różnicę względem tego, co już dostała (S.dEmb) */
+  C.depApply = (d) => {
+    if (!d) return;
+    C.dep = d;
+    const S = GI.S, diff = (d.embers || 0) - (S.dEmb || 0);
+    if (diff > 0) {
+      S.dEmb = d.embers;
+      GI.add('cr', diff, 'Deposit TON');
+      GI.save(); GI.refreshTop && GI.refreshTop();
+      if (C.onDeposit) C.onDeposit(diff);
+    }
+  };
+  C.depGetInfo = async () => {
+    if (C.depInfo) return C.depInfo;
+    const j = await C.call('dep_info');
+    if (j && j.ok) C.depInfo = j;
+    return j;
+  };
+  /* scan=true: serwer przeczytał blockchain i zaksięgował nowe wpłaty; false: tylko to, co już ma w bazie */
+  C.depCheck = async (scan) => {
+    if (!C.available()) return null;
+    try {
+      const j = await C.call('dep_check', { scan: !!scan });
+      if (j && j.ok) { C.depErr = j.err || ''; C.depApply(j.dep); } else C.depErr = (j && j.error) || 'Server error';
+      return j;
+    } catch (e) { C.depErr = 'No connection to the server'; return null; }
+  };
+
   C.pending = () => !!(C.state && C.state.list && C.state.list.some((x) => x.status === 'queued' || x.status === 'sending'));
 
   /* Tło: co 10 minut zgłoś postęp, a gdy trwa wypłata, sprawdzaj co 15 s (tylko gdy gra jest widoczna). */
   C.start = () => {
     if (!C.url()) return;
     setTimeout(() => C.refresh(true), 4000);
+    setTimeout(() => C.depCheck(false), 6000);
     setInterval(() => {
       if (document.hidden) return;
       if (C.pending() || Date.now() - C.last > 10 * 60000) C.refresh(true);

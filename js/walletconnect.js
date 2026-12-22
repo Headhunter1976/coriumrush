@@ -58,5 +58,28 @@
     if (T.ui.connected) T.ui.disconnect(); else T.ui.openModal();
     return true;
   };
+  /* komentarz tekstowy do przelewu: komórka (op 0 + tekst) w formacie BOC, base64 */
+  T.commentPayload = function (text) {
+    const u = new TextEncoder().encode(String(text)), n = 4 + u.length;
+    if (n > 123) throw new Error('comment too long');
+    const cell = [0, 2 * n, 0, 0, 0, 0].concat(Array.from(u));
+    const boc = [0xb5, 0xee, 0x9c, 0x72, 0x01, 0x01, 0x01, 0x01, 0x00, cell.length, 0x00].concat(cell);
+    let s = ''; for (const x of boc) s += String.fromCharCode(x);
+    return btoa(s);
+  };
+  /* wysyła testowy TON z połączonego portfela; zwraca { ok } albo { ok:false, error } */
+  T.send = async function (addr, nano, comment) {
+    if (!T.ui || !T.ui.connected) return { ok: false, error: 'Connect a wallet first.' };
+    try {
+      await T.ui.sendTransaction({
+        validUntil: Math.floor(Date.now() / 1000) + 600, network: '-3',
+        messages: [{ address: addr, amount: String(nano), payload: T.commentPayload(comment) }]
+      });
+      return { ok: true };
+    } catch (e) {
+      const m = String((e && e.message) || e);
+      return { ok: false, error: /reject|cancel|declin|user/i.test(m) ? 'Payment cancelled' : 'Payment failed: ' + m.slice(0, 80) };
+    }
+  };
   GI.startupHooks = (GI.startupHooks || []).concat(() => { setTimeout(T.init, 600); });
 })();
