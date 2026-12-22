@@ -11,9 +11,9 @@
   const WHEEL = [          // [etykieta, nagroda, waga, kolor]
     ['SPIN ×1', { spin: 1 }, 9, '#1d7fa6'],
     ['500 SCRAP', { scrap: 500 }, 24, '#2c5d52'],
-    ['1 CR', { cr: 1 }, 22, '#7a5a24'],
-    ['5 CR', { cr: 5 }, 10, '#8a4b1f'],
-    ['50 CR', { cr: 50 }, 1, '#a63a3a'],
+    ['1 EMBERS', { cr: 1 }, 22, '#7a5a24'],
+    ['5 EMBERS', { cr: 5 }, 10, '#8a4b1f'],
+    ['50 EMBERS', { cr: 50 }, 1, '#a63a3a'],
     ['15 MERITS', { mp: 15 }, 22, '#4f3a7a'],
     ['50 MERITS', { mp: 50 }, 12, '#3b4a63']
   ];
@@ -24,7 +24,7 @@
   const nextFreeIn = () => ((slotNow() + 1) * SPIN_CD - Date.now()) / 1000;
   let spinning = false;
 
-  const wInfo = (w) => { const r = w[1]; return r.scrap ? ['cur_scrap', GI.fmt(r.scrap), 'SCRAP', 'scrap'] : r.cr ? ['cur_cr', GI.fmt(r.cr), 'CR', 'cr'] : r.mp ? ['cur_mp', GI.fmt(r.mp), 'MERITS', 'mp'] : [null, '×1', 'FREE SPIN', null]; };
+  const wInfo = (w) => { const r = w[1]; return r.scrap ? ['cur_scrap', GI.fmt(r.scrap), 'SCRAP', 'scrap'] : r.cr ? ['cur_cr', GI.fmt(r.cr), 'EMBERS', 'cr'] : r.mp ? ['cur_mp', GI.fmt(r.mp), 'MERITS', 'mp'] : [null, '×1', 'FREE SPIN', null]; };
   function wheelHTML() {
     const n = WHEEL.length, seg = 360 / n, R = 126, cx = 150;
     const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cx + r * Math.sin(a)]; };
@@ -72,8 +72,8 @@
   /* ---------- MEMORY: "Find a set!" jak w Labradorze – koszt MP za każdą próbę (obrócenie dwóch kart), nagroda za każdą parę i jackpot po odkryciu wszystkich ---------- */
   const MEM_ICONS = ['mine', 'scan', 'skull', 'shield', 'wrench', 'pick', 'repair', 'beacon'];
   const TABLES = {
-    gold: { n: 'CREDITS TABLE', cost: 300, d: 'Pairs pay SCRAP or CR.', pair: () => (GI.chance(0.3) ? { cr: 1 } : { scrap: Math.round(GI.rnd(50, 200)) }), jp: () => ({ cr: Math.round(GI.rnd(5, 15)), scrap: 500 }), jpTxt: '5-15 CR + 500 SCRAP' },
-    combo: { n: 'CORIUM TABLE', cost: 1500, d: 'Pairs pay CORIUM or CR.', pair: () => (GI.chance(0.35) ? { cr: 2 } : { corium: +(GI.rnd(0.2, 1)).toFixed(1) }), jp: () => ({ corium: Math.round(GI.rnd(2, 5)), cr: 5 }), jpTxt: '2-5 CORIUM + 5 CR' }
+    gold: { n: 'EMBERS TABLE', cost: 300, d: 'Pairs pay SCRAP or EMBERS.', pair: () => (GI.chance(0.3) ? { cr: 1 } : { scrap: Math.round(GI.rnd(50, 200)) }), jp: () => ({ cr: Math.round(GI.rnd(5, 15)), scrap: 500 }), jpTxt: '5-15 EMBERS + 500 SCRAP' },
+    combo: { n: 'CORIUM TABLE', cost: 1500, d: 'Pairs pay CORIUM or EMBERS.', pair: () => (GI.chance(0.35) ? { cr: 2 } : { corium: +(GI.rnd(0.2, 1)).toFixed(1) }), jp: () => ({ corium: Math.round(GI.rnd(2, 5)), cr: 5 }), jpTxt: '2-5 CORIUM + 5 EMBERS' }
   };
   let memLock = false;
   function memHTML() {
@@ -162,19 +162,21 @@
 
   /* ---------- SAMOUCZEK ---------- */
   const STEPS = [
-    ['WELCOME, COMMANDER', 'Press START on the home screen to begin a cycle. When it ends you receive SCRAP and a little CR. There is no passive income, only cycles, expeditions, the mine and canisters.'],
-    ['TRAIN YOURSELF', 'In the HERO tab spend SCRAP on Speed, Luck and Stamina training. Professions give permanent bonuses and use their own EXP.'],
-    ['LASERS AND MODS', 'Buy a laser in OUTFIT. Basic Laser works for cycles but cannot dig. Put up to 3-6 mods into a laser. Mods drop from expeditions or can be bought.'],
-    ['ANOMALY MINE', 'Needs a real laser. DIG for SCRAP, CR and CORIUM, REPAIR so the anomaly does not collapse. A better upgrade level (Focus) gives extra CORIUM.'],
-    ['SYNTHESIZE AND UPGRADE', 'SYNTHESIZE two lasers of the same rarity: you get one laser of the same, higher or lower tier. UPGRADE needs a kit of the same rarity and an unequipped laser.'],
+    ['WELCOME, COMMANDER', 'Press LAUNCH SCAN on the home screen to start a deep space scan of the sector. When it ends you retrieve SCRAP and a little EMBERS. There is no passive income, only scans, expeditions, the mine and cargo pods.'],
+    ['TRAIN YOURSELF', 'In the HERO tab spend SCRAP on Scanner Array, Sensor Sensitivity and Reactor Capacity training. Professions give permanent bonuses and use their own EXP.'],
+    ['LASERS AND MODS', 'Buy a laser in OUTFIT. Basic Laser works for scans but cannot dig. Put up to 3-6 mods into a laser. Mods drop from expeditions or can be bought.'],
+    ['CORIUM ANOMALY', 'Needs a real laser. EXTRACT for CORIUM, STABILIZE so the core does not collapse. A better upgrade level (Beam Calibration) gives extra CORIUM.'],
+    ['ENGINEERING', 'CORE FUSION merges two lasers of the same rarity into one laser of the same, higher or lower tier. OVERCLOCK needs a Power Conduit of the same rarity and an unequipped laser.'],
     ['DAILY, MISSIONS, GAMES', 'Claim DAILY every day, finish missions and quests for MERITS, and spend MERITS in GAMES (Fortune Wheel and Memory).']
   ];
   C.tutorial = function (i) {
+    if (GI.coach) { GI.coach.start(0); return; }      // interaktywny samouczek (coach.js); poniżej wersja tekstowa jako zapas
     i = i || 0;
     const last = i >= STEPS.length - 1;
     GI.dialog({ title: `${STEPS[i][0]} (${i + 1}/${STEPS.length})`, body: `<p class="dlg-text">${STEPS[i][1]}</p>`,
       buttons: [{ t: last ? 'DONE' : 'SKIP', fn: () => { GI.S.set.tut = true; GI.save(); } }].concat(last ? [] : [{ t: 'NEXT', cls: 'primary', fn: () => C.tutorial(i + 1) }]) });
   };
   GI.on('app.tutorial', () => C.tutorial(0));
-  GI.startupHooks = (GI.startupHooks || []).concat(() => { if (!GI.S.set.tut) setTimeout(() => C.tutorial(0), 400); });
+  /* przy pierwszym uruchomieniu najpierw intro (lore.js), potem samouczek */
+  GI.startupHooks = (GI.startupHooks || []).concat(() => { if (!GI.S.set.tut && GI.S.introSeen && (!GI.i18n || GI.i18n.chosen())) setTimeout(() => C.tutorial(0), 400); });
 })();

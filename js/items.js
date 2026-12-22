@@ -95,8 +95,11 @@
   GI.powerNext = (it) => D.shovelPower((it.lvl || 0) + 1, it.tier);
   GI.itemPrice = (it) => Math.round(it.price * (1 + 0.35 * (it.lvl || 0)));
   GI.sellPrice = (it) => Math.max(1, Math.round(GI.itemPrice(it) * 0.4 * (1 + GI.bonus('sell') / 100) * (it.qty || 1)));
-  GI.itemName = (it) => it.name + (it.lvl ? ' +' + it.lvl : '');
-  GI.statLabel = { spd: 'STAMINA', cr: 'SPEED', pls: 'LUCK' };
+  GI.itemName = (it) => {
+    if (it.cat === 'scroll') { const base = String(it.name || '').replace(/^Blessed /, '').replace(/ Upgrade Kit$/, '').trim(); return base + (it.bless ? ' Cryo-Stabilizer Kit' : ' Power Conduit'); }   // nazwy zapisane w save zostają, zmienia się tylko wyświetlanie
+    return it.name + (it.lvl ? ' +' + it.lvl : '');
+  };
+  GI.statLabel = { spd: 'REACTOR CAPACITY', cr: 'SCANNER ARRAY', pls: 'SENSOR SENSITIVITY' };
   GI.itemCol = (it) => GI.rar(GI.rarIdx(it.rar)).c;
 
   /* Dodaj do ekwipunku (materiały się sumują) */
@@ -262,7 +265,7 @@
     if (!shovel || shovel.basic) return false;
     if (GI.shovelBusy() && shovel.eq) { GI.toast('Mods can be changed only when the laser is not in use', 'err'); return false; }
     const fee = GI.runeFee(shovel, pend);
-    if (fee > 0 && !GI.canPay('cr', fee)) { GI.toast('Not enough CR', 'err'); return false; }
+    if (fee > 0 && !GI.canPay('cr', fee)) { GI.toast('Not enough EMBERS', 'err'); return false; }
     for (const r of pend) if (r && GI.runeAvail(shovel, pend.filter((x) => x !== r).concat([r]), r.k, r.l) < 0) { GI.toast('Missing mods', 'err'); return false; }
     if (fee > 0) GI.spend('cr', fee, 'Mod slots');
     GI.unsocketAll(shovel);
@@ -334,8 +337,8 @@
     if (!target) return null;
     const lvl = target.lvl || 0, nc = crystals || 0;
     const chance = GI.clamp(GI.enchantChance(lvl) + GI.bonus('ench') + nc * 2, 3, 100);
-    const cost = Math.max(1, Math.round(D.ENCH_FEE[Math.min(GI.rarIdx(target.rar), 3)] * (1 - GI.clamp(GI.bonus('enchCost'), 0, 60) / 100)));      // CR, stała wg materiału (nie zależy od poziomu)
-    const bad = target.eq ? 'Unequip the laser first (it cannot be in use)' : !scroll ? 'Choose an upgrade kit' : scroll.rar !== target.rar ? 'The kit must match the module rarity' : '';
+    const cost = Math.max(1, Math.round(D.ENCH_FEE[Math.min(GI.rarIdx(target.rar), 3)] * (1 - GI.clamp(GI.bonus('enchCost'), 0, 60) / 100)));      // EMBERS, stała wg materiału (nie zależy od poziomu)
+    const bad = target.eq ? 'Unequip the laser first (it cannot be in use)' : !scroll ? 'Choose a Power Conduit' : scroll.rar !== target.rar ? 'The conduit must match the module rarity' : '';
     return { chance, cost, maxed: lvl >= D.MAX_LVL, bad, bless: !!(scroll && scroll.bless) };
   };
   GI.doEnchant = function (target, scroll, crystals) {
@@ -362,7 +365,7 @@
     const n = 6;
     if ((it.runes || []).some((r) => r)) { GI.toast('Remove the mods first', 'err'); return null; }   // wiki: laser z runami nie może być rozbity
     const fee = D.SPLIT_FEE[Math.min(3, (it.tier || 1) - 1)];
-    if (!GI.canPay('cr', fee)) { GI.toast('Not enough CR', 'err'); return null; }
+    if (!GI.canPay('cr', fee)) { GI.toast('Not enough EMBERS', 'err'); return null; }
     GI.spend('cr', fee, 'Split fee');
     GI.S.items = GI.S.items.filter((x) => x.id !== it.id);
     const base = GI.rarIdx(it.rar), got = [];

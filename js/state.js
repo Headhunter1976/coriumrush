@@ -73,7 +73,7 @@
   };
 
   /* ---------- Stan domyślny ---------- */
-  GI.mode = () => { try { const m = localStorage.getItem('coriumrush.mode') || localStorage.getItem('graidle.mode'); return m === 'test' ? 'test' : 'normal'; } catch (e) { return 'normal'; } };   // domyślnie tryb normalny (start 5 CR)
+  GI.mode = () => { try { const m = localStorage.getItem('coriumrush.mode') || localStorage.getItem('graidle.mode'); return m === 'test' ? 'test' : 'normal'; } catch (e) { return 'normal'; } };   // domyślnie tryb normalny (start 5 EMBERS)
   GI.setMode = (m) => { try { localStorage.setItem('coriumrush.mode', m === 'test' ? 'test' : 'normal'); } catch (e) { /* ignoruj */ } };
   GI.defaultState = function () {
     const t = Date.now();
@@ -112,6 +112,8 @@
       wallet: { connected: false, addr: '', test: true },
       refs: { code: '', friends: [], comm: [] },
       stakes: [],
+      introSeen: false,   // ekran wprowadzający (fabuła) obejrzany
+      onboardStep: 0, onboardReady: false,   // CAPTAIN'S PROTOCOL: kroki 0-5, 6 = ukończony (karta ukryta); Ready = cel bieżącej misji spełniony, czeka na CLAIM
       ui: {}
     };
   };
@@ -142,6 +144,11 @@
       data = JSON.parse(raw || 'null');
     } catch (e) { data = null; }
     GI.S = data ? merge(GI.defaultState(), data) : GI.defaultState();
+    /* migracja: zapis sprzed samouczka z jakimkolwiek postępem nie dostaje onboardingu od zera */
+    if (data && data.onboardStep === undefined) {
+      const q = GI.S, prog = ((q.stats && q.stats.cycles) || 0) >= 1 || (q.corium || 0) > 0 || ((q.mine && q.mine.stats && q.mine.stats.total && q.mine.stats.total.corium) || 0) > 0 || (q.sector || 0) > 0;
+      if (prog) q.onboardStep = 6;
+    }
     GI.isNew = !data;
     return GI.S;
   };
@@ -167,7 +174,7 @@
     if (!silent) GI.log(cur, amt, note || 'Operation');
     GI.refreshTop?.();
   };
-  GI.curName = (cur) => (cur === 'corium' ? 'CORIUM' : String(cur).toUpperCase());   // nazwa wyświetlana (klucz w zapisie nadal 'corium')
+  GI.curName = (cur) => (cur === 'corium' ? 'CORIUM' : cur === 'cr' ? 'EMBERS' : String(cur).toUpperCase());   // nazwa wyświetlana (klucz w zapisie nadal 'corium')
   GI.canPay = (cur, amt) => GI.S[cur] + 1e-9 >= amt;
   GI.spend = function (cur, amt, note) {
     amt = Math.ceil(amt);
@@ -177,6 +184,7 @@
       return false;
     }
     GI.S[cur] -= amt;
+    if (cur === 'corium') GI.S.cSpent = (GI.S.cSpent || 0) + amt;   // licznik dla serwera (wypłaty testnet)
     GI.log(cur, -amt, note || 'Purchase');
     GI.refreshTop?.();
     return true;
@@ -213,8 +221,8 @@
     const sc = r.scrap + (cn ? cn.scrap : 0), cr = r.cr + (cn ? cn.cr : 0);
     const ca = GI.IMG && GI.IMG.chest_lvl ? GI.chestArt('chest_lvl') : { art: GI.capsImg ? GI.capsImg({ id: 'gold' }) : '', artOpen: null, pad: 0 };
     GI.rewardScreen({
-      title: 'CHEST OPENED!', confetti: true, btn: 'CLAIM & RELOCATE', art: ca.art, artOpen: ca.artOpen, pad: ca.pad,
-      sub: `You reached <b>LEVEL ${ch.L}</b> (${GI.fmt(D.depthAt(ch.L - 1))} m) — ${D.sectorName(ch.L - 1)}`,
+      title: 'SIGNAL CACHE OPENED!', confetti: true, btn: 'CLAIM & RELOCATE', art: ca.art, artOpen: ca.artOpen, pad: ca.pad,
+      sub: `You reached <b>SECTOR ${ch.L}</b> (${GI.fmt(D.depthAt(ch.L - 1))} LY) — ${D.sectorName(ch.L - 1)}`,
       items: [{ icon: GI.curIcon('scrap'), txt: 'x' + GI.fmtCr(sc) }, { icon: GI.curIcon('cr'), txt: 'x' + GI.fmtCr(cr) }].concat(cn ? [{ icon: GI.icon('star'), txt: '+1 EXP' }] : []),
       onClose: GI.claimChest
     });
@@ -224,10 +232,10 @@
     if (!ch) return;
     S.sector++;
     const r = D.levelReward(S.sector + 1);
-    GI.add('scrap', r.scrap, 'Level reward: ' + (S.sector + 1));
-    GI.add('cr', r.cr, 'Level reward: ' + (S.sector + 1));
+    GI.add('scrap', r.scrap, 'Sector reward: ' + (S.sector + 1));
+    GI.add('cr', r.cr, 'Sector reward: ' + (S.sector + 1));
     if (ch.note) {
-      GI.add('scrap', ch.note.scrap, 'Cycle reward'); GI.add('cr', ch.note.cr, 'Cycle reward');
+      GI.add('scrap', ch.note.scrap, 'Scan reward'); GI.add('cr', ch.note.cr, 'Scan reward');
       S.stats.cycles++; GI.missionProg('cycle', 1); GI.addExp('scout', 1);
     }
     S.chest = null;

@@ -10,9 +10,9 @@
 
   Y.BASE_SEC = 3 * 3600;        // bazowa długość cyklu
   Y.SCRAP_PER_H = 10;           // SCRAP za godzinę (przed bonusami)
-  Y.CR_PER_CYCLE = 0.03;         // CR za bazowy cykl (rzadka waluta)
+  Y.CR_PER_CYCLE = 0.03;         // EMBERS za bazowy cykl (rzadka waluta)
   Y.LY_PER_H = 10;              // LY za godzinę cyklu (postęp sektorów)
-  Y.END_COST = 50;              // koszt END CYCLE (CR)
+  Y.END_COST = 50;              // koszt END CYCLE (EMBERS)
   Y.END_CD = 24 * 3600;         // END CYCLE raz na 24 h
 
   Y.yieldMult = () => (1 + GI.bonus('cr') / 100);
@@ -89,9 +89,9 @@
   GI.on('cycle.main', () => {
     const S = GI.S, c = S.cycle, st = Y.state();
     if (st === 'ready') return Y.claim();
-    if (st === 'run') { GI.toast('Cycle in progress: ' + GI.fmtTime((c.end - Date.now()) / 1000) + ' left', 'amber'); return; }
+    if (st === 'run') { GI.toast('Scan in progress: ' + GI.fmtTime((c.end - Date.now()) / 1000) + ' left', 'amber'); return; }
     const b = Y.blocker();
-    if (b) { GI.toast(b === 'chest' ? 'Claim the level chest first' : b === 'mine' ? 'Leave the Anomaly Mine first' : 'Ship busy on an expedition', 'err'); return; }
+    if (b) { GI.toast(b === 'chest' ? 'Claim the Signal Cache first' : b === 'mine' ? 'Leave the Anomaly Mine first' : 'Ship busy on an expedition', 'err'); return; }
     const dur = Y.dur(), now = Date.now();
     // nagroda jest liczona raz, przy starcie, ze statystyk założonego sprzętu i treningu, więc zmiana sprzętu w trakcie cyklu jej nie zmienia
     S.lastDig = now;
@@ -106,8 +106,8 @@
     Y.accrue(Date.now());
     if (S.chest) { ref(); return; }     // cykl przerwany przez skrzynię piętra: nagroda przy jej odbiorze
     const r = S.cycle.rw || Y.reward(S.cycle.dur);
-    GI.add('scrap', r.scrap, 'Cycle reward');
-    GI.add('cr', r.cr, 'Cycle reward');
+    GI.add('scrap', r.scrap, 'Scan reward');
+    GI.add('cr', r.cr, 'Scan reward');
     S.stats.cycles++;
     GI.missionProg('cycle', 1);
     S.lastDig = Math.min(Date.now(), S.cycle.end);
@@ -116,7 +116,7 @@
     GI.save();
     ref();
     GI.addExp('scout', 1);
-    GI.toast('Collected: ' + GI.fmt(r.scrap) + ' SCRAP, ' + GI.fmtCr(r.cr) + ' CR, +1 EXP');
+    GI.toast('Collected: ' + GI.fmt(r.scrap) + ' SCRAP, ' + GI.fmtCr(r.cr) + ' EMBERS, +1 EXP');
   };
 
   GI.on('cycle.end', () => {
@@ -124,8 +124,8 @@
     if (Y.state() !== 'run') return;
     Y.accrue(Date.now());
     const cd = Y.endCdLeft();
-    if (cd > 0) { GI.toast('END CYCLE available in ' + GI.fmtTime(cd), 'err'); return; }
-    GI.confirm('END THE CYCLE', `1 time per 24 h. Are you sure you want to end the cycle now? You can claim the full reward at once for ${GI.cur('cr', Y.END_COST)}.`, () => {
+    if (cd > 0) { GI.toast('HYPER-PULSE available in ' + GI.fmtTime(cd), 'err'); return; }
+    GI.confirm('HYPER-PULSE (24h)', `1 time per 24 h. Fire the Hyper-Pulse and finish this scan now? You can claim the full reward at once for ${GI.cur('cr', Y.END_COST)}.`, () => {
       if (Y.state() !== 'run' || !GI.spend('cr', Y.END_COST, 'End cycle')) return;
       const now = Date.now(), cy = S.cycle;
       Y.accrue(now);

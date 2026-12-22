@@ -34,8 +34,8 @@
   /* ---------- Kopiowanie statystyk testu ---------- */
   GI.copyStats = function () {
     const txt = GI.journal.report();
-    const done = () => GI.toast('Test stats copied', 'ok');
-    const manual = () => GI.dialog({ title: 'TEST STATS', body: `<p class="dlg-text">Copying failed. Select all and copy manually:</p><textarea id="stats-ta" class="stats-ta" readonly rows="12">${txt.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea>`, buttons: [{ t: 'CLOSE' }] });
+    const done = () => GI.toast('Test report copied to clipboard', 'ok');
+    const manual = () => GI.dialog({ title: 'TEST REPORT', body: `<p class="dlg-text">Copying failed. Select all and copy manually:</p><textarea id="stats-ta" class="stats-ta" readonly rows="12">${txt.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea>`, buttons: [{ t: 'CLOSE' }] });
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, () => legacy()); return; }
     } catch (e) { /* przejdź do wersji zapasowej */ }
@@ -54,21 +54,23 @@
   GI.on('app.settings', () => {
     GI.dialog({
       title: 'SETTINGS',
-      body: `<p class="dlg-text">Haptics: <b>${GI.S.set.haptic === false ? 'OFF' : 'ON'}</b><br>${GI.D.NOTIFY_URL ? 'Notifications: <b>' + (GI.notify.on() ? 'ON' : 'OFF') + '</b><br>' : ''}Game mode: <b>${GI.mode() === 'normal' ? 'NORMAL' : 'TEST'}</b> <span class="muted">(${GI.mode() === 'normal' ? 'start with ' + D.START.normal.cr + ' CR / ' + D.START.normal.scrap + ' SCRAP' : 'start with ' + D.START.test.cr + ' CR / ' + D.START.test.scrap + ' SCRAP'})</span></p><p class="dlg-text">Pilot: <b>${GI.esc(GI.tg.name())}</b><br>Playing since: ${GI.fmtDate(GI.S.created)}<br>Total distance: ${GI.fmt(GI.S.lyTotal, 2)} m</p>
+      body: `<p class="dlg-text">Haptics: <b>${GI.S.set.haptic === false ? 'OFF' : 'ON'}</b><br>${GI.D.NOTIFY_URL ? 'Notifications: <b>' + (GI.notify.on() ? 'ON' : 'OFF') + '</b><br>' : ''}Game mode: <b>${GI.mode() === 'normal' ? 'NORMAL' : 'TEST'}</b> <span class="muted">(${GI.mode() === 'normal' ? 'start with ' + D.START.normal.cr + ' EMBERS / ' + D.START.normal.scrap + ' SCRAP' : 'start with ' + D.START.test.cr + ' EMBERS / ' + D.START.test.scrap + ' SCRAP'})</span></p><p class="dlg-text">Pilot: <b>${GI.esc(GI.tg.name())}</b><br>Playing since: ${GI.fmtDate(GI.S.created)}<br>Total distance: ${GI.fmt(GI.S.lyTotal, 2)} LY</p>
         <p class="dlg-text muted">Progress is stored in this browser / Telegram app (localStorage).</p>`,
       buttons: [
         { t: 'CLOSE' },
-        { t: 'COPY TEST STATS', fn: () => GI.copyStats() },
+        { t: GI.i18n ? GI.i18n.label() : 'LANGUAGE', fn: () => GI.i18n && GI.i18n.toggle() },
+        { t: 'COPY TEST REPORT', fn: () => GI.copyStats() },
         { t: 'BACKGROUND', fn: () => GI.cycleBg() },
         ...(GI.D.NOTIFY_URL ? [{ t: 'NOTIFICATIONS: ' + (GI.notify.on() ? 'ON' : 'OFF'), fn: () => { GI.S.set.notify = !GI.notify.on(); GI.save(); GI.notify.push(); GI.toast('Notifications ' + (GI.S.set.notify ? 'on' : 'off'), 'ok'); } }] : []),
         { t: 'HAPTICS: ' + (GI.S.set.haptic === false ? 'OFF' : 'ON'), fn: () => { GI.S.set.haptic = GI.S.set.haptic === false; GI.save(); GI.toast('Haptics ' + (GI.S.set.haptic ? 'on' : 'off'), 'ok'); } },
         { t: GI.mode() === 'normal' ? 'SWITCH TO TEST MODE' : 'SWITCH TO NORMAL MODE', fn: () => {
           const to = GI.mode() === 'normal' ? 'test' : 'normal';
-          GI.confirm('SWITCH TO ' + to.toUpperCase() + ' MODE?', 'Test mode starts with ' + D.START.test.cr + ' CR and ' + D.START.test.scrap + ' SCRAP, normal mode with ' + D.START.normal.cr + ' CR and ' + D.START.normal.scrap + ' SCRAP.<br><b>Switching starts a NEW game: your current save will be deleted.</b>', () => {
+          GI.confirm('SWITCH TO ' + to.toUpperCase() + ' MODE?', 'Test mode starts with ' + D.START.test.cr + ' EMBERS and ' + D.START.test.scrap + ' SCRAP, normal mode with ' + D.START.normal.cr + ' EMBERS and ' + D.START.normal.scrap + ' SCRAP.<br><b>Switching starts a NEW game: your current save will be deleted.</b>', () => {
             GI.setMode(to); GI.reset(); GI.S.ui = {}; GI.applyTheme(); GI.modal.close(); GI.rerender(); GI.setTab('home');
             GI.toast(to.toUpperCase() + ' mode: new game started', 'amber');
           }, 'SWITCH');
         } },
+        { t: "CAPTAIN'S LOG", fn: () => GI.lore.log() },
         { t: 'TUTORIAL', fn: () => GI.cockpit.tutorial(0) },
         { t: 'RESET PROGRESS', cls: 'danger', fn: () => GI.confirm('RESET EVERYTHING?', 'This permanently deletes your whole save. This cannot be undone.', () => {
           GI.reset();
@@ -98,13 +100,15 @@
   function start() {
     try {
       const sp = document.createElement('div'); sp.id = 'splash';
-      sp.innerHTML = `<img src="${GI.IMG.logo}" alt=""><b>CORIUM RUSH</b>`;
+      if (GI.IMG.splash_bg) sp.style.backgroundImage = `linear-gradient(rgba(2,4,10,.35), rgba(2,4,10,.15) 40%, rgba(2,4,10,.5)), url(${GI.IMG.splash_bg})`;
+      sp.innerHTML = `<img src="${GI.IMG.logo}" alt=""><b>CORIUM RUSH</b><small>SECTOR K-9 · THE MELTDOWN BELT</small>`;
       document.body.appendChild(sp);
-      setTimeout(() => sp.classList.add('out'), 1100);
-      setTimeout(() => sp.remove(), 1800);
+      setTimeout(() => sp.classList.add('out'), 1600);
+      setTimeout(() => sp.remove(), 2300);
     } catch (e) {}
     GI.tg.init();
     GI.load();
+    if (GI.i18n) GI.i18n.start();
     GI.initWorld();
     GI.hydrateIcons();
     GI.applyOffline();

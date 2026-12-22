@@ -143,11 +143,14 @@
 #splash { position: fixed; inset: 0; z-index: 9999; background: #02040a; display: grid; place-items: center; align-content: center; gap: 14px; transition: opacity .6s; }
 #splash img { width: 168px; height: 168px; filter: drop-shadow(0 0 22px rgba(80, 200, 255, .5)); }
 #splash b { color: var(--cyan, #5fd8ff); letter-spacing: 6px; font-size: 18px; }
+#splash { background-size: cover; background-position: center; align-content: start; padding-top: 11vh; }
+#splash img { width: 132px; height: 132px; }
+#splash b { text-shadow: 0 0 12px #000, 0 0 4px #000; }
 #splash.out { opacity: 0; pointer-events: none; }
 
 /* ---------- stany statku na ekranie głównym ---------- */
 .ship-wrap { transition: filter .6s, transform .6s; }
-.mine-fx, .ship-zzz, .away-sign { display: none; }
+.mine-fx, .scan-fx, .ship-zzz, .away-sign { display: none; }
 /* ready = statek odpoczywa */
 .stage[data-ps="ready"] .ship-wrap { animation: none; transform: translateX(-50%) translateY(10px); filter: brightness(.55) saturate(.6); }
 .stage[data-ps="ready"] .flame { opacity: 0; animation: none; }
@@ -161,6 +164,7 @@
 @keyframes flameIdle { from { transform: scaleY(.45); opacity: .55; } to { transform: scaleY(.95); opacity: 1; } }
 /* run = kopanie: wiązka lasera, skała, iskry */
 .stage[data-ps="run"] .flame { animation-duration: .07s; }
+.stage[data-ps="run"] .scan-fx { display: block; position: absolute; left: 97%; top: 79%; width: 0; height: 0; pointer-events: none; }
 .stage[data-ps="run"] .mine-fx { display: block; position: absolute; left: 97%; top: 79%; width: 0; height: 0; pointer-events: none; }
 .fx-beam { position: absolute; left: -1.5px; bottom: 0; width: 3px; height: 34cqw; border-radius: 2px; background: linear-gradient(to top, #fff 0%, #7fe3ff 40%, rgba(56, 189, 248, .25) 100%); box-shadow: 0 0 8px #38bdf8, 0 0 18px rgba(56, 189, 248, .6); transform-origin: 50% 100%; transform: rotate(70deg); animation: beamFlick .12s infinite alternate; }
 @keyframes beamFlick { from { opacity: .75; filter: brightness(.9); } to { opacity: 1; filter: brightness(1.4); } }
@@ -263,3 +267,111 @@
 /* nazwa lasera niżej, żeby podpis pod piorunem na nią nie nachodził (stała pozycja we wszystkich stanach) */
 .ship-name { top: 108px; }
 .cyc-btn[hidden] { display: none !important; }
+
+/* ---------- DEEP SPACE SCAN: radar przed statkiem (HOME, data-ps=run) ---------- */
+.scan-fx i { position: absolute; display: block; }
+.sf-art { position: absolute; left: -14cqw; top: -50cqw; width: 100cqw; height: 100cqw; transform-origin: 14% 50%; transform: rotate(-70deg); object-fit: contain; filter: brightness(1.5) saturate(1.3); animation: sfPulse 2.4s ease-in-out infinite; }
+.sf-beam { left: 0; top: -15cqw; width: 36cqw; height: 30cqw; transform-origin: 0 50%; background: linear-gradient(to right, rgba(127, 227, 255, .55), rgba(56, 189, 248, .12) 70%, transparent); clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%); animation: sfBeam 2.4s ease-in-out infinite alternate; filter: blur(.5px); }
+.sf-sweep { left: -14cqw; top: -14cqw; width: 28cqw; height: 28cqw; border-radius: 50%; background: conic-gradient(from 0deg, rgba(56, 189, 248, 0) 0deg, rgba(56, 189, 248, 0) 280deg, rgba(127, 227, 255, .5) 360deg); animation: sfSpin 2.8s linear infinite; mask: radial-gradient(circle, transparent 12%, #000 14%); -webkit-mask: radial-gradient(circle, transparent 12%, #000 14%); }
+.sf-ring { left: 0; top: 0; width: 8cqw; height: 8cqw; margin: -4cqw 0 0 -4cqw; border: 2px solid rgba(127, 227, 255, .85); border-radius: 50%; box-shadow: 0 0 10px rgba(56, 189, 248, .7), inset 0 0 8px rgba(56, 189, 248, .4); opacity: 0; animation: sfRing 2.7s ease-out infinite; }
+.sf-ring.r2 { animation-delay: .9s; } .sf-ring.r3 { animation-delay: 1.8s; }
+.sf-blip { width: 5px; height: 5px; border-radius: 50%; background: #9fffe0; box-shadow: 0 0 8px #34f5b8; opacity: 0; animation: sfBlip 2.8s ease-in-out infinite; }
+.sf-blip.b1 { left: 18cqw; top: -8cqw; } .sf-blip.b2 { left: 27cqw; top: 5cqw; animation-delay: .9s; } .sf-blip.b3 { left: 9cqw; top: -13cqw; animation-delay: 1.7s; }
+@keyframes sfRing { 0% { transform: scale(.4); opacity: .95; } 100% { transform: scale(5.2); opacity: 0; } }
+@keyframes sfSpin { to { transform: rotate(360deg); } }
+@keyframes sfBeam { from { opacity: .45; transform: rotate(-5deg); } to { opacity: 1; transform: rotate(5deg); } }
+@keyframes sfBlip { 0%, 100% { opacity: 0; transform: scale(.5); } 30% { opacity: 1; transform: scale(1.3); } 60% { opacity: .2; } }
+@keyframes sfPulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+
+/* kryształ anomalii przy przycisku ANOMALY */
+.rail-crystal { position: absolute; top: 2px; left: 4px; width: 15px; height: 15px; pointer-events: none; }
+.rail-crystal[hidden] { display: none; }
+.rail-crystal svg { width: 100%; height: 100%; overflow: visible; }
+.rail-crystal path { fill: var(--cc, #ffb84d); stroke: rgba(255, 255, 255, .75); stroke-width: .8; stroke-linejoin: round; }
+.rail-crystal path.cf { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: .6; }
+.rail-crystal svg { filter: drop-shadow(0 0 3px var(--cc, #ffb84d)); }
+.rail-crystal.dormant { --cc: #3fbf7f; opacity: .85; }
+.rail-crystal.active { --cc: #ffb020; }
+.rail-crystal.critical { --cc: #ff3b30; animation: crPulse .9s ease-in-out infinite alternate; }
+@keyframes crPulse { from { transform: scale(.9); filter: brightness(.9); } to { transform: scale(1.25); filter: brightness(1.6); } }
+.scan-fx.has-art .sf-beam, .scan-fx.has-art .sf-sweep { display: none; }
+.scan-fx.has-art .sf-ring { border-width: 1.5px; }
+
+/* ---------- CAPTAIN'S PROTOCOL (onboarding na HOME) ---------- */
+.onb { flex: 0 0 auto; margin: 4px 8px 0; padding: 6px 10px 7px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, .35); background: linear-gradient(rgba(10, 24, 44, .92), rgba(6, 14, 28, .92)); box-shadow: 0 0 12px rgba(56, 189, 248, .12); }
+.onb[hidden] { display: none; }
+.onb.ready { border-color: rgba(74, 222, 128, .7); box-shadow: 0 0 14px rgba(74, 222, 128, .25); }
+.onb-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 9px; font-weight: 800; letter-spacing: .1em; color: var(--cyan, #5fd8ff); }
+.onb-top em { font-style: normal; color: var(--amber, #ffb020); white-space: nowrap; }
+.onb-row { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+.onb-txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.onb-txt b { font-size: 13px; letter-spacing: .06em; color: #fff; }
+.onb-txt small { font-size: 10.5px; line-height: 1.25; color: #b8c9e0; }
+.onb-btn { flex: 0 0 auto; min-width: 58px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--cyan-d, #1d7fa8); background: linear-gradient(#12243f, #0a1424); color: #e6f1ff; font: inherit; font-weight: 800; letter-spacing: .08em; font-size: 12px; cursor: pointer; }
+.onb-btn.ready { background: linear-gradient(#34d27a, #159a4f); border-color: #86efac; color: #04210f; animation: msBlink .8s ease-in-out infinite alternate; }
+#splash small { color: #ffb36b; letter-spacing: 3px; font-size: 10px; text-shadow: 0 0 8px #000, 0 0 3px #000; margin-top: -8px; }
+
+/* skan: mocniejszy, bardziej widoczny stożek */
+.sf-art { width: 130cqw; height: 130cqw; left: -18cqw; top: -65cqw; filter: brightness(2) saturate(1.5) drop-shadow(0 0 10px rgba(56, 220, 255, .9)); }
+@keyframes sfPulse { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
+.scan-fx.has-art .sf-ring { border-width: 2.5px; border-color: rgba(160, 240, 255, .95); }
+
+/* =========================================================
+   RADAR PPI 360° na HOME (#scan-radar) – SVG + czysty CSS, tylko warstwa wizualna
+   ========================================================= */
+.radar { --rd: #00f0ff; --rd-rgb: 0, 240, 255; --an: #ffb020; position: absolute; z-index: 2; left: 50%; top: calc(50% + 24px); width: min(96%, 240px); aspect-ratio: 1; transform: translate(-50%, -50%); container-type: inline-size; pointer-events: none; transition: opacity .5s; }
+.stage[data-ps="away"] .radar { display: none; }
+.rd-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rd-bezel { fill: none; stroke: rgba(var(--rd-rgb), .55); stroke-width: 1.6; }
+.rd-face { fill: rgba(2, 14, 26, .6); stroke: rgba(var(--rd-rgb), .25); stroke-width: .6; }
+.rd-tk { stroke: rgba(var(--rd-rgb), .45); stroke-width: .5; }
+.rd-tk.major { stroke: rgba(var(--rd-rgb), .9); stroke-width: 1; }
+.rd-rg { fill: none; stroke: rgba(var(--rd-rgb), .3); stroke-width: .6; }
+.rd-cross { stroke: rgba(var(--rd-rgb), .28); stroke-width: .5; stroke-dasharray: 2 3; }
+.rd-lb { fill: rgba(var(--rd-rgb), .9); font: 700 7px var(--mono, monospace); letter-spacing: .5px; }
+/* promień */
+.rd-sweep { position: absolute; inset: 3.5%; border-radius: 50%; will-change: transform; background: conic-gradient(from 0deg, rgba(var(--rd-rgb), 0) 0deg 250deg, rgba(var(--rd-rgb), .5) 359deg, rgba(var(--rd-rgb), 0) 360deg); }
+.rd-sweep::after { content: ''; position: absolute; left: 50%; top: 0; width: 1.5px; height: 50%; margin-left: -.75px; background: linear-gradient(to top, rgba(var(--rd-rgb), .15), #fff 85%, var(--rd)); box-shadow: 0 0 6px var(--rd); }
+@keyframes rdSpin { to { transform: rotate(360deg); } }
+/* echa */
+.rd-dot { fill: #4fd8ff; opacity: .14; }
+.rd-bl.cache .rd-dot { fill: #ffd24d; }
+.rd-cring { fill: none; stroke: #ffd24d; stroke-width: .9; opacity: .14; }
+.rd-bl.an .rd-dot { fill: var(--an); }
+.rd-pulse { fill: none; stroke: var(--an); stroke-width: 1.2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.rd-burst { position: absolute; inset: 3.5%; border-radius: 50%; border: 2px solid rgba(var(--rd-rgb), 0); opacity: 0; }
+@keyframes rdBlip { 0% { opacity: 1; } 55% { opacity: .35; } 100% { opacity: .12; } }
+@keyframes rdPing { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes rdPulseBig { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.9); opacity: 1; } }
+@keyframes rdBurst { 0% { transform: scale(.2); opacity: 1; border-color: #fff; } 100% { transform: scale(1.25); opacity: 0; border-color: rgba(var(--rd-rgb), 0); } }
+@keyframes rdFlash { 0% { filter: brightness(1.9) saturate(1.3); } 100% { filter: none; } }
+@keyframes rdFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+
+/* statek w środku tarczy, dziobem w górę (000°) */
+#scan-radar .ship-wrap { left: 50%; top: 50%; bottom: auto; width: 46%; max-width: none; z-index: 2; transform: translate(-50%, -50%); animation: rdFloat 3.4s ease-in-out infinite; transition: filter .6s; filter: none; }
+.stage[data-ps="run"] #scan-radar .ship-wrap, .stage[data-ps="ready"] #scan-radar .ship-wrap, .stage[data-ps="idle"] #scan-radar .ship-wrap { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.stage[data-ps="ready"] #scan-radar .ship-wrap { filter: drop-shadow(0 0 8px rgba(255, 210, 77, .6)); animation: rdFloat 3.4s ease-in-out infinite; }
+#scan-radar .ship-wrap .ship-svg { filter: drop-shadow(0 0 8px rgba(var(--rd-rgb), .5)); }
+
+/* IDLE: tarcza przygaszona, promień nieruchomy na 000° */
+.stage[data-ps="idle"] .radar { opacity: .6; }
+.stage[data-ps="idle"] .rd-sweep { background: none; animation: none; }
+.stage[data-ps="idle"] .rd-sweep::after { opacity: .55; }
+/* SCANNING: obrót 360° co 4 s, echa rozbłyskują w rytm promienia */
+.stage[data-ps="run"] .rd-sweep { animation: rdSpin 4s linear infinite; }
+.stage[data-ps="run"] .rd-bl .rd-dot, .stage[data-ps="run"] .rd-bl .rd-cring { animation: rdBlip 4s linear infinite var(--d); }
+.stage[data-ps="run"] .rd-bl.an .rd-dot { animation: none; opacity: 1; }
+.stage[data-ps="run"] .rd-pulse { animation: rdPing 1.6s ease-out infinite; }
+/* READY: zielono-złota tarcza, promień stoi na wykrytym celu (kapsuła), cel mocno pulsuje */
+.stage[data-ps="ready"] .radar { --rd: #b4e85a; --rd-rgb: 180, 232, 90; }
+.stage[data-ps="ready"] .rd-bezel { stroke: rgba(255, 210, 77, .85); stroke-width: 2; }
+.stage[data-ps="ready"] .rd-sweep { transform: rotate(160deg); animation: none; }
+.stage[data-ps="ready"] .rd-dot { opacity: .5; }
+.stage[data-ps="ready"] .rd-bl.cache .rd-dot { opacity: 1; transform-box: fill-box; transform-origin: center; animation: rdPulseBig 1s ease-in-out infinite; filter: drop-shadow(0 0 4px #ffd24d); }
+.stage[data-ps="ready"] .rd-bl.cache .rd-cring { opacity: 1; transform-box: fill-box; transform-origin: center; animation: rdPulseBig 1s ease-in-out infinite; }
+.stage[data-ps="ready"] .rd-bl.an .rd-dot { opacity: .9; }
+.stage[data-ps="ready"] .rd-pulse { animation: rdPing 2.2s ease-out infinite; }
+/* HYPER-PULSE: błysk i fala przy domknięciu cyklu */
+.radar.burst { animation: rdFlash .9s ease-out; }
+.radar.burst .rd-burst { animation: rdBurst .8s ease-out; }
+@media (prefers-reduced-motion: reduce) { .rd-sweep, .rd-dot, .rd-pulse { animation: none !important; } }

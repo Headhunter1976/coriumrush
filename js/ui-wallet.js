@@ -58,12 +58,12 @@
     });
     return dwheelHTML() + `
       <div class="card vip-card ${vip ? 'on' : ''}"><div class="vip-top">${GI.icon('crown')}<div><h3>${D.VIP.n}</h3>
-        <div class="sub">${D.VIP.days} days · +${D.VIP.cr}% yield · +${D.VIP.spd}% cycle length · +${GI.fmt(D.VIP.daily)} CR daily from the Beacon</div></div></div>
+        <div class="sub">${D.VIP.days} days · +${D.VIP.cr}% yield · +${D.VIP.spd}% cycle length · +${GI.fmt(D.VIP.daily)} EMBERS daily from the Beacon</div></div></div>
         ${vip ? `<div class="kv"><span>Active</span><b>${vipLeft} days left</b></div>` : ''}
         ${GI.btn((vip ? 'EXTEND ' : 'ACTIVATE ') + GI.fmt(promo(D.VIP.price)) + ' CORIUM', 'store.vip', { cls: 'cyan block', icon: 'crown' })}</div>
       <h4 class="sec-title">BACKGROUNDS</h4><div class="store-grid">${bgs}</div>
-      <h4 class="sec-title">SPEED BONUS ELIXIRS</h4><div class="store-grid">${elx.slice(0, 3).join('')}</div>
-      <h4 class="sec-title">STAMINA BONUS ELIXIRS</h4><div class="store-grid">${elx.slice(3).join('')}</div>
+      <h4 class="sec-title">SCANNER BONUS ELIXIRS</h4><div class="store-grid">${elx.slice(0, 3).join('')}</div>
+      <h4 class="sec-title">AUTOSCAN ELIXIRS</h4><div class="store-grid">${elx.slice(3).join('')}</div>
       <h4 class="sec-title">SHIP SKINS</h4><div class="store-grid skins-col">${skins}</div>
       <h4 class="sec-title">PROFILE FRAMES</h4><div class="store-grid">${frames}</div>`;
   }
@@ -171,8 +171,9 @@
     return `<div class="card"><h3>ACCOUNT BALANCE</h3>
         <div class="bal-row"><div class="bal corium">${GI.curIcon('corium')}<b>${GI.fmt(S.corium, 2)}</b><em>CORIUM</em></div>
           <div class="bal scrap">${GI.curIcon('scrap')}<b>${GI.fmt(S.scrap)}</b><em>SCRAP</em></div>
-          <div class="bal cr">${GI.curIcon('cr')}<b>${GI.fmtCr(S.cr)}</b><em>CR</em></div></div>
+          <div class="bal cr">${GI.curIcon('cr')}<b>${GI.fmtCr(S.cr)}</b><em>EMBERS</em></div></div>
         <div class="sub">${GI.mode() === 'test' ? 'Rate: 1 TON = ' + CORIUM_PER_TON + ' CORIUM (test mode)' : 'CORIUM is earned only in the Anomaly Mine'}</div></div>
+      ${chainCardHTML()}
       <div class="card"><h3>WALLET</h3>
         <div class="kv"><span>Status</span><span class="chip ${w.connected ? 'on' : ''}">${w.connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div>
         ${w.connected ? `<div class="kv"><span>Address</span><b class="addr">${esc(w.addr)}</b></div>` : `<input type="text" id="wal-addr" placeholder="Wallet address (test)" maxlength="64" value="${esc(S.ui.addrDraft || '')}" autocomplete="off">`}
@@ -184,6 +185,52 @@
         <div class="btn-row">${GI.btn(b.mode === 'dep' ? 'DEPOSIT' : 'WITHDRAW', 'bank.go', { cls: 'cyan', icon: b.mode === 'dep' ? 'deposit' : 'withdraw', off: !w.connected || GI.mode() !== 'test' })}</div>
         ${GI.mode() !== 'test' ? '<div class="sub warn">Disabled during the test: CORIUM can only be mined in the Anomaly Mine.</div>' : (w.connected ? '' : '<div class="sub">Connect a wallet first.</div>')}</div>`;
   }
+  /* ---------- Wypłata CORIUM na TON TESTNET (serwer: testy rodzinne) ---------- */
+  const shortAddr = (a) => (a && a.length > 14 ? a.slice(0, 6) + '…' + a.slice(-6) : a || '');
+  const CH_ST = { queued: 'QUEUED', sending: 'SENDING', sent: 'SENT', failed: 'FAILED' };
+  function chainInfoHTML() {
+    const C = GI.chain, st = C.state, f = (n) => GI.fmt(n / 1e9, 4);
+    if (!C.available()) return '<div class="sub warn">Available only when the game is opened inside Telegram.</div>';
+    if (!st) return `<div class="sub">${C.err ? esc(C.err) : 'Loading…'}</div>`;
+    const rows = (st.list || []).map((x) => `<div class="kv"><span>${esc(GI.fmtDate(x.t))} · ${esc(shortAddr(x.addr))}</span><b>${GI.fmt(x.amount, 4)} <span class="chip ${x.status === 'sent' ? 'on' : ''}">${CH_ST[x.status] || esc(x.status)}</span></b></div>${x.status === 'failed' && x.err ? `<div class="sub warn">${esc(x.err)}</div>` : ''}`).join('');
+    return `${C.configured ? '' : '<div class="sub warn">Withdrawals are not enabled on the server yet.</div>'}
+      ${C.err ? `<div class="sub warn">${esc(C.err)}</div>` : ''}
+      <div class="kv"><span>Mined (counted by the server)</span><b>${f(st.mined)}</b></div>
+      <div class="kv"><span>Available to withdraw</span><b>${f(st.avail)}</b></div>
+      <div class="kv"><span>Daily limit left</span><b>${f(st.dayLeft)}</b></div>
+      ${rows ? '<h3 style="margin-top:10px">LAST WITHDRAWALS</h3>' + rows : ''}`;
+  }
+  function chainCardHTML() {
+    const C = GI.chain;
+    if (!C || !C.url()) return '';
+    const S = GI.S;
+    return `<div class="card"><h3>WITHDRAW TO TON TESTNET</h3>
+        <div class="sub warn">Family test only. Tokens go to a TESTNET wallet and have no real value.</div>
+        <input type="text" id="chain-addr" placeholder="Your testnet wallet address (0Q… / kQ…)" maxlength="64" value="${esc(S.ui.chainAddr !== undefined ? S.ui.chainAddr : (S.chainAddr || ''))}" autocomplete="off">
+        <input type="number" id="chain-amt" min="0" step="0.01" inputmode="decimal" placeholder="Amount of CORIUM" value="${esc(S.ui.chainAmt || '')}">
+        <div class="btn-row">${GI.btn('WITHDRAW TO TESTNET', 'chain.go', { cls: 'cyan', icon: 'withdraw', off: !C.available() })}</div>
+        <div id="chain-info">${chainInfoHTML()}</div></div>`;
+  }
+  GI.on('chain.go', async () => {
+    const C = GI.chain, S = GI.S;
+    const addr = ((document.getElementById('chain-addr') || {}).value || '').trim();
+    const amt = parseFloat((document.getElementById('chain-amt') || {}).value);
+    const r = await C.withdraw(addr, amt);
+    if (r.ok) {
+      S.chainAddr = addr; S.ui.chainAmt = '';
+      GI.toast('Withdrawal queued: ' + GI.fmt(r.amount, 4) + ' CORIUM', 'ok');
+      GI.tg.haptic('success');
+      after();
+    } else { GI.toast(r.error || 'Withdrawal failed', 'err'); GI.tg.haptic('error'); }
+  });
+  if (GI.chain) {
+    GI.chain.onUpdate = () => {
+      if (GI.tab !== 'wallet' || tab() !== 'bank') return;
+      const typing = document.activeElement && /^chain-/.test(document.activeElement.id || '');
+      if (typing) { const e = document.getElementById('chain-info'); if (e) e.innerHTML = chainInfoHTML(); } else W.render();
+    };
+  }
+
   const bankPrev = () => {
     const b = GI.S.ui.bank, a = parseFloat(b.amt) || 0, e = document.getElementById('bank-prev');
     if (e) e.textContent = b.mode === 'dep' ? `You get: ${GI.fmt(a * CORIUM_PER_TON, 1)} CORIUM` : `You get: ${(a / CORIUM_PER_TON).toFixed(2)} TON (min. 100 CORIUM)`;
@@ -233,7 +280,7 @@
     const view = list.slice(h.page * H_PER, (h.page + 1) * H_PER);
     const rows = view.map((x) => `<div class="hist-row"><div class="hr-l"><b>${esc(x.note)}</b><span>${GI.fmtDate(x.t)}</span></div>
       <div class="hr-r ${x.amt >= 0 ? 'plus' : 'minus'} ${x.cur}"><b>${x.amt >= 0 ? '+' : ''}${GI.fmt(x.amt, 1)} ${GI.curName(x.cur)}</b><span>bal. ${GI.fmt(x.bal, 1)}</span></div></div>`).join('');
-    return `<div class="hist-filters">${sw('hist.cur', h.cur, [['all', 'ALL'], ['scrap', 'SCRAP'], ['cr', 'CR'], ['corium', 'CORIUM']])}${sw('hist.range', h.range, [['all', 'ALL'], ['today', 'TODAY'], ['7d', '7 DAYS']], 'cyan')}</div>
+    return `<div class="hist-filters">${sw('hist.cur', h.cur, [['all', 'ALL'], ['scrap', 'SCRAP'], ['cr', 'EMBERS'], ['corium', 'CORIUM']])}${sw('hist.range', h.range, [['all', 'ALL'], ['today', 'TODAY'], ['7d', '7 DAYS']], 'cyan')}</div>
       ${rows ? `<div class="hist-list">${rows}</div>` : GI.empty('No transactions match the filters.', 'history')}
       ${GI.pager(h.page, pages, 'hist.page')}`;
   }
@@ -306,7 +353,7 @@
     const pcts = [10, 25, 50, 75, 100].map((p) => `<button class="btn sm ghost" data-act="stk.pct" data-id="${p}">${p}%</button>`).join('');
     return `<div class="card stake-status"><div class="kv"><span>Active staking bonus</span><b class="up">+${GI.stakeBonus()}% yield</b></div>
         <div class="kv"><span>Balance</span><b>${GI.fmt(S[k.cur], 1)} ${GI.curName(k.cur)}</b></div></div>
-      <div class="card"><div class="kv"><span>Source</span>${sw('stk.cur', k.cur, [['cr', 'CR'], ['corium', 'CORIUM']], k.cur === 'corium' ? 'cyan' : '')}</div>
+      <div class="card"><div class="kv"><span>Source</span>${sw('stk.cur', k.cur, [['cr', 'EMBERS'], ['corium', 'CORIUM']], k.cur === 'corium' ? 'cyan' : '')}</div>
         <input type="number" id="stk-amt" min="0" step="1" inputmode="decimal" placeholder="Amount" value="${esc(k.amt)}">
         <div class="btn-row pcts">${pcts}</div></div>
       <div class="stake-tiles">${tiles}</div>
@@ -382,9 +429,11 @@
     const on = (id, ev, fn) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, fn); };
     on('bank-amt', 'input', (e) => { GI.S.ui.bank.amt = e.target.value; bankPrev(); });
     on('wal-addr', 'input', (e) => { GI.S.ui.addrDraft = e.target.value; });
+    on('chain-addr', 'input', (e) => { GI.S.ui.chainAddr = e.target.value; });
+    on('chain-amt', 'input', (e) => { GI.S.ui.chainAmt = e.target.value; });
     on('stk-amt', 'input', (e) => { stk().amt = e.target.value; stkPrev(); });
     on('stk-test', 'change', (e) => { GI.S.wallet.test = e.target.checked; W.render(); });
-    if (t === 'bank') bankPrev();
+    if (t === 'bank') { bankPrev(); GI.chain && GI.chain.refresh(); }
     if (t === 'stake') stkPrev();
   };
 

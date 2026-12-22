@@ -36,7 +36,7 @@
         </div>
         <div class="tr-bars">
           <div class="tr-bar"><label>SCRAP</label>${GI.bar(n / MAX * 100, 'good', n + ' / ' + MAX)}</div>
-          <div class="tr-bar"><label>CR</label>${GI.bar(m / MAX * 100, 'cyan', m + ' / ' + MAX)}</div>
+          <div class="tr-bar"><label>EMBERS</label>${GI.bar(m / MAX * 100, 'cyan', m + ' / ' + MAX)}</div>
         </div>
         <div class="tr-btns">
           ${cost == null ? GI.btn('MAX', 'train.up', { cls: 'sm block', off: true }) : GI.btn('TRAIN ' + GI.cur('scrap', cost), 'train.up', { cls: 'sm block' + (okS ? ' primary' : ''), data: { id: t.id }, off: !okS })}
@@ -109,7 +109,7 @@
           ${GI.btn('RESET', 'prof.reset', { cls: 'sm danger', data: { id: p.id } })}</div>
         <div class="kv pf-exp ${canAny(p) ? 'hot' : ''}"><span>Available EXP</span><b>${GI.fmt(exp)}</b></div>
         <div class="nodes">${nodes}</div></div>
-      <p class="muted small-note">Tap a circle to spend EXP on the next level (max ${D.PROF_MAX}). The first reset of each profession is free, later resets cost ${GI.fmt(D.PROF_RESET_FEE)} CR.</p>`;
+      <p class="muted small-note">Tap a circle to spend EXP on the next level (max ${D.PROF_MAX}). The first reset of each profession is free, later resets cost ${GI.fmt(D.PROF_RESET_FEE)} EMBERS.</p>`;
   }
   GI.on('prof.sel', (el) => { GI.S.ui.profSel = el.dataset.id; GI.tg.haptic('select'); H.render(); });
   const parseNode = (el) => {

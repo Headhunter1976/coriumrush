@@ -215,9 +215,9 @@
     else stats = Object.keys(it.stats).map((k) => `<li><em>${GI.statLabel[k]}</em><b>+${GI.stat(it, k)}%</b></li>`).join('');
     const stack = it.cat === 'scroll' || it.cat === 'crystal' || it.cat === 'rune' || it.cat === 'shard';
     const lvl = stack ? 'x' + (it.qty || 1) : '+' + (it.lvl || 0);
-    const cat = it.cat === 'scroll' ? (it.bless ? 'BLESSED KIT' : 'KIT') : (GI.CAT_LABEL[it.cat] || it.cat.toUpperCase());
+    const cat = it.cat === 'scroll' ? (it.bless ? 'CRYO-STABILIZER' : 'POWER CONDUIT') : (GI.CAT_LABEL[it.cat] || it.cat.toUpperCase());
     const cd = it.cdUntil && it.cdUntil > Date.now() ? ' · ' + GI.fmtTime((it.cdUntil - Date.now()) / 1000) : '';
-    const pwLine = it.cat === 'shovel' && (it.lvl || 0) > 0 ? `<div class="ic-craft">Focus Lv.${it.lvl} · power ${GI.fmt(Math.round(GI.powerUse(it)))}/${GI.fmt(GI.powerMax(it))}</div>` : '';
+    const pwLine = it.cat === 'shovel' && (it.lvl || 0) > 0 ? `<div class="ic-craft">Beam Calibration Lv.${it.lvl} · power ${GI.fmt(Math.round(GI.powerUse(it)))}/${GI.fmt(GI.powerMax(it))}</div>` : '';
     const craftLine = GI.EQ_LIMIT && GI.EQ_LIMIT[it.cat] && !it.basic ? `<div class="ic-craft"><span class="cr-seg">${[0, 1, 2].map((i) => `<i class="${i < (it.cc || 0) ? 'on' : ''}"></i>`).join('')}</span> Craft ${it.cc || 0}/3${cd}</div>` : '';
     const runeLine = it.cat === 'shovel' && !it.basic && it.runes ? (() => { const T = GI.D.SHOVEL[(it.tier || 1) - 1] || {}; const mx = Math.max(T.slots || 0, it.runes.length); let h = ''; for (let i = 0; i < mx; i++) h += i < it.runes.length ? `<i class="slot ${it.runes[i] ? 'on l' + it.runes[i].l : ''}">${it.runes[i] ? '<span class="rs-art">' + GI.itemArt({ cat: 'rune', rk: it.runes[i].k, rl: it.runes[i].l }) + '</span>' : ''}</i>` : '<i class="miss"></i>'; return `<div class="ic-runes">${h}</div>`; })() : '';
     const price = o.price != null ? `<div class="ic-price">${GI.cur('cr', o.price)}</div>` : '';

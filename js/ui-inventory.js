@@ -11,9 +11,9 @@
   /* ekran wyniku łączenia modów (obie ścieżki: stanowisko i karta modu) */
   function modResult(res) {
     if (!res) return;
-    if (res.ok) GI.rewardScreen({ title: 'MOD COMBINED!', fx: 'sparks', btn: 'OK',
+    if (res.ok) GI.rewardScreen({ title: 'MOD SYNTHESIZED!', fx: 'sparks', btn: 'OK',
       art: `<div class="loot-reveal">${GI.itemCard(res.item)}</div>`, sub: `${esc(GI.itemName(res.item))} · 4 mods fused into one` });
-    else GI.rewardScreen({ title: 'COMBINE FAILED', fx: 'smoke', btn: 'OK',
+    else GI.rewardScreen({ title: 'SYNTHESIS FAILED', fx: 'smoke', btn: 'OK',
       art: `<img class="cap-img modfail" src="${GI.IMG.rw_modfail || GI.IMG.rw_fail}" alt="" draggable="false">`,
       big: `<div class="rw-amt">−${res.lost} MODS</div>`, sub: 'The mods burned out during fusion.',
       items: res.shards ? [{ icon: `<img src="${GI.IMG.item_shard}" alt="">`, txt: 'x' + res.shards + ' DATA FRAGMENT' }] : [] });
@@ -21,12 +21,12 @@
 
   const TABS = [
     { id: 'inv', n: 'INVENTORY', icon: 'cargo' },
-    { id: 'craft', n: 'SYNTHESIS', icon: 'anvil' },
-    { id: 'ench', n: 'UPGRADE', icon: 'flask' }
+    { id: 'craft', n: 'ENGINEERING', icon: 'anvil' },
+    { id: 'ench', n: 'OVERCLOCK', icon: 'flask' }
   ];
   const CATS = [
     { id: 'shovel', n: 'LASERS', icon: 'pick' }, { id: 'rune', n: 'MODS', icon: 'sensor' },
-    { id: 'scroll', n: 'KITS', icon: 'scroll' }, { id: 'skin', n: 'SKINS', icon: 'skin' }
+    { id: 'scroll', n: 'CONDUITS', icon: 'scroll' }, { id: 'skin', n: 'SKINS', icon: 'skin' }
   ];
     const SORTS = [['rar', 'RARITY'], ['lvl', 'LEVEL'], ['name', 'NAME']];
   const FILT = ['all'].concat(D.RAR.map((r) => r.id));
@@ -87,7 +87,7 @@
           ${GI.btn('SORT: ' + SORTS.find((x) => x[0] === v.sort)[1], 'inv.sort', { cls: 'sm ghost', icon: 'filter' })}
           ${GI.btn('RARITY: ' + (v.filt === 'all' ? 'ALL' : GI.rar(GI.rarIdx(v.filt)).n), 'inv.filt', { cls: 'sm ghost' })}
           ${equipable ? GI.btn('EQUIPPED ' + (v.eq ? 'ON' : 'OFF'), 'inv.eq', { cls: 'sm ' + (v.eq ? 'primary' : 'ghost') }) : ''}</div>
-        ${view.length ? `<div class="item-grid">${view.map((it) => GI.itemCard(it, { act: 'inv.pick' })).join('')}</div>` : GI.empty('Nothing here yet. Buy items in OUTFITTING, open canisters or run the Anomaly Mine.', 'cargo')}
+        ${view.length ? `<div class="item-grid">${view.map((it) => GI.itemCard(it, { act: 'inv.pick' })).join('')}</div>` : GI.empty('Nothing here yet. Buy items in OUTFITTING, open cargo pods or run the Anomaly Mine.', 'cargo')}
         ${GI.pager(v.page, pages, 'inv.page')}`;
     }
     return slotsLine() + GI.subtabs(CATS, v.cat, 'inv.cat', 'small') + main;
@@ -121,7 +121,7 @@
         ? `<button class="mslot filled" style="--tc:${D.RAR[r.l - 1].c}" data-act="rune.open" data-id="${it.id}"><div class="ms-art">${GI.itemArt({ cat: 'rune', rk: r.k, rl: r.l })}</div><b>${D.RUNES[r.k].n.toUpperCase()}</b><em>LEVEL ${r.l}</em></button>`
         : `<button class="mslot" data-act="rune.open" data-id="${it.id}"><span class="ms-plus">${GI.icon('plus')}</span><b>EMPTY</b></button>`).join('')}</div>${o.shop ? '' : '<div class="sub" style="text-align:center">Tap a slot to put in or take out a mod.</div>'}` : '';
     const craft = !it.basic ? `<div class="det-craft"><span>Craft ${it.cc || 0}/3${cd}</span><span class="cr-seg big">${[0, 1, 2].map((i) => `<i class="${i < (it.cc || 0) ? 'on' : ''}"></i>`).join('')}</span></div>` : '';
-    const focus = !it.basic ? `<div class="kv"><span>Focus Lv.${L}</span><b>${GI.fmt(Math.round(GI.powerUse(it)))} / ${GI.fmt(GI.powerMax(it))}</b></div>${GI.bar(GI.powerMax(it) ? GI.powerUse(it) / GI.powerMax(it) * 100 : 0, 'cyan', '')}<div class="sub" style="text-align:center">At Lvl.${L + 1} power will be: <b>${GI.fmt(GI.powerNext(it))}</b></div>` : '<div class="sub" style="text-align:center">Works for cycles and expeditions. It cannot dig in the Anomaly Mine and has no mod slots.</div>';
+    const focus = !it.basic ? `<div class="kv"><span>Beam Calibration Lv.${L}</span><b>${GI.fmt(Math.round(GI.powerUse(it)))} / ${GI.fmt(GI.powerMax(it))}</b></div>${GI.bar(GI.powerMax(it) ? GI.powerUse(it) / GI.powerMax(it) * 100 : 0, 'cyan', '')}<div class="sub" style="text-align:center">At Lvl.${L + 1} power will be: <b>${GI.fmt(GI.powerNext(it))}</b></div>` : '<div class="sub" style="text-align:center">Works for cycles and expeditions. It cannot dig in the Anomaly Mine and has no mod slots.</div>';
     return `<div class="det-top"><div class="det-art" style="--tc:${col}"><div class="det-in"><div class="item-card bare" ${enl ? 'data-enl="' + enl + '"' : ''}${L >= 9 ? ' data-hot="1"' : ''} style="--tc:${col}"><div class="ic-art">${GI.itemArt(it)}</div></div></div>${L > 0 ? `<div class="det-badge"><b>+${L}</b></div>` : ''}</div></div>
       <div class="det-name">${esc(it.name || GI.itemName(it)).toUpperCase()}</div>
       <div class="det-serial"><span style="color:${col}">${rr.n}</span>${it.serial ? ' · ' + it.serial : ''}${it.eq ? ' · <b class="det-eqt">EQUIPPED</b>' : ''}</div>
@@ -133,7 +133,7 @@
     const col = GI.itemCol(it), rr = GI.rar(GI.rarIdx(it.rar));
     const stack = it.cat === 'scroll' || it.cat === 'crystal' || it.cat === 'rune' || it.cat === 'shard';
     const L = stack ? 0 : (it.lvl || 0), enl = GI.enlTier(L);
-    const cat = it.cat === 'scroll' ? (it.bless ? 'BLESSED KIT' : 'KIT') : (GI.CAT_LABEL[it.cat] || it.cat.toUpperCase());
+    const cat = it.cat === 'scroll' ? (it.bless ? 'CRYO-STABILIZER' : 'POWER CONDUIT') : (GI.CAT_LABEL[it.cat] || it.cat.toUpperCase());
     let rows = '';
     if (it.cat === 'rune') {
       const Lv = D.RUNE_LV[it.rl - 1];
@@ -142,7 +142,7 @@
     } else if (it.stats && Object.keys(it.stats).length) {
       rows = Object.keys(it.stats).map((k) => `<div class="kv"><span>${GI.statLabel[k] || k.toUpperCase()}</span><b>+${GI.stat(it, k)}%</b></div>`).join('');
     }
-    if (it.cat === 'scroll') rows = `<div class="sub" style="text-align:center">${it.bless ? 'Blessed kit: a failed upgrade does not lower the level.' : 'Use it in UPGRADE on a laser of the same rarity.'}</div>`;
+    if (it.cat === 'scroll') rows = `<div class="sub" style="text-align:center">${it.bless ? 'Cryo-Stabilizer Kit: a failed overclock does not lower the level.' : 'Use it in OVERCLOCK on a laser of the same rarity.'}</div>`;
     const badge = stack ? `<div class="det-badge small"><b>x${it.qty || 1}</b></div>` : L > 0 ? `<div class="det-badge"><b>+${L}</b></div>` : '';
     return `<div class="det-top"><div class="det-art" style="--tc:${col}"><div class="det-in"><div class="item-card bare" ${enl ? 'data-enl="' + enl + '"' : ''} style="--tc:${col}"><div class="ic-art">${GI.itemArt(it)}</div></div></div>${badge}</div></div>
       <div class="det-name">${esc(it.name || GI.itemName(it)).toUpperCase()}</div>
@@ -167,12 +167,12 @@
     if (it.cat === 'shovel' && !it.basic) buttons.push({ t: 'MODS', cls: 'cyan', fn: () => { U().rn = { id: it.id, pend: null }; GI.modal.open('runes', 'MODS', runesHTML); } });
     if (equipable) {
       buttons.push(it.cat === 'shovel' && it.eq ? { t: 'EQUIP', cls: 'ghost', fn: () => GI.toast('The tool is already equipped and in use', 'err') } : { t: it.eq ? 'UNEQUIP' : 'EQUIP', cls: it.cat === 'shovel' && GI.shovelBusy() ? 'ghost' : 'primary', fn: () => { GI.equipToggle(it); after(); } });
-      if (!it.basic) if (!it.eq) buttons.push({ t: 'UPGRADE', cls: 'cyan', fn: () => { const u = U(); u.inv.tab = 'ench'; u.ench = { mode: 'ench', target: it.id, scroll: null, crys: 0 }; after(); } });
+      if (!it.basic) if (!it.eq) buttons.push({ t: 'OVERCLOCK', cls: 'cyan', fn: () => { const u = U(); u.inv.tab = 'ench'; u.ench = { mode: 'ench', target: it.id, scroll: null, crys: 0 }; after(); } });
     }
     if (!it.eq && !it.basic) buttons.push({ t: 'SELL', cls: 'danger', fn: () => {
       GI.confirm('SELL', `${esc(GI.itemName(it))} for ${GI.cur('cr', GI.sellPrice(it))}?`, () => {
         const p = GI.sellItem(it);
-        if (p) GI.toast('Sold for ' + GI.fmt(p) + ' CR', 'ok');
+        if (p) GI.toast('Sold for ' + GI.fmt(p) + ' EMBERS', 'ok');
         after();
       }, 'SELL');
     } });
@@ -192,10 +192,10 @@
         ${it.cat === 'shovel' && !it.basic && it.runes ? `<div class="ms-head dslots-h"><span>MOD SLOTS</span><b>${it.runes.filter(Boolean).length} / ${it.runes.length}</b></div><div class="mslots dslots" style="grid-template-columns:repeat(${it.runes.length === 4 ? 4 : Math.min(3, it.runes.length)},minmax(0,1fr))">${it.runes.map((r) => r
           ? `<button class="mslot filled" style="--tc:${D.RAR[r.l - 1].c}" data-act="rune.open" data-id="${it.id}"><div class="ms-art">${GI.itemArt({ cat: 'rune', rk: r.k, rl: r.l })}</div><b>${D.RUNES[r.k].n.toUpperCase()}</b><em>LEVEL ${r.l}</em></button>`
           : `<button class="mslot" data-act="rune.open" data-id="${it.id}"><span class="ms-plus">${GI.icon('plus')}</span><b>EMPTY</b></button>`).join('')}</div><div class="sub" style="text-align:center">Tap a slot to put in or take out a mod.</div>` : ''}
-        ${it.cat === 'shovel' && !it.basic ? `<div class="kv"><span>Focus Lv.${it.lvl || 0}</span><b>${GI.fmt(Math.round(GI.powerUse(it)))} / ${GI.fmt(GI.powerMax(it))}</b></div>${GI.bar(GI.powerMax(it) ? GI.powerUse(it) / GI.powerMax(it) * 100 : 0, 'cyan', '')}<div class="sub">At Lvl.${(it.lvl || 0) + 1} power will be: <b>${GI.fmt(GI.powerNext(it))}</b></div>` : ''}
+        ${it.cat === 'shovel' && !it.basic ? `<div class="kv"><span>Beam Calibration Lv.${it.lvl || 0}</span><b>${GI.fmt(Math.round(GI.powerUse(it)))} / ${GI.fmt(GI.powerMax(it))}</b></div>${GI.bar(GI.powerMax(it) ? GI.powerUse(it) / GI.powerMax(it) * 100 : 0, 'cyan', '')}<div class="sub">At Lvl.${(it.lvl || 0) + 1} power will be: <b>${GI.fmt(GI.powerNext(it))}</b></div>` : ''}
         ${it.cat === 'shovel' && it.eq ? '<div class="sub" style="text-align:center">The tool is already equipped and in use</div>' : it.cat === 'shovel' && GI.shovelBusy() ? '<div class="sub" style="text-align:center">The current laser is in use (cycle, expedition or mine) – you cannot swap it now</div>' : ''}
         ${it.basic ? '<div class="sub">Works for cycles and expeditions. It cannot dig in the Anomaly Mine and has no mod slots.</div>' : `<div class="kv"><span>Sell value</span><b>${GI.cur('cr', GI.sellPrice(it))}</b></div>`}
-        ${it.cat === 'rune' && it.rl < 4 ? `<div class="sub">Combine ${D.RUNE_COMBINE.need} identical mods into 1 of the next level (${Math.round(GI.runeChance(0, it.rl))}% chance, fee ${GI.combineFee(it.rl)} CR, on failure all ${D.RUNE_COMBINE.need} mods burn out). Up to 2 Data Fragments add +2% each; failed attempts can drop Shards (level I→II 25%, II→III 50%, III→IV 100%).</div>` : ''}`,
+        ${it.cat === 'rune' && it.rl < 4 ? `<div class="sub">Combine ${D.RUNE_COMBINE.need} identical mods into 1 of the next level (${Math.round(GI.runeChance(0, it.rl))}% chance, fee ${GI.combineFee(it.rl)} EMBERS, on failure all ${D.RUNE_COMBINE.need} mods burn out). Up to 2 Data Fragments add +2% each; failed attempts can drop Shards (level I→II 25%, II→III 50%, III→IV 100%).</div>` : ''}`,
       buttons
     });
   });
@@ -229,7 +229,7 @@
         <div class="mslots" style="grid-template-columns:repeat(${pend.length === 4 ? 4 : Math.min(3, pend.length)},minmax(0,1fr))">${slotsB}</div>
         <div class="sub">${busy ? '<b class="warn">The laser is in use (cycle, expedition or mine) – mods are locked.</b>' : 'Tap a mod below to put it into a free slot, tap a slot to empty it. Nothing changes until you CONFIRM.'}</div></div>
       <div class="ms-head"><span>AVAILABLE MODS</span><b>${kinds.reduce((a, x) => a + x.n, 0)}</b></div>
-      ${kinds.length ? `<div class="item-grid">${kinds.map((x) => GI.itemCard(Object.assign(GI.genRune(x.k, x.l), { qty: x.n, id: 'r_' + x.k + x.l }), { act: 'rune.put' })).join('')}</div>` : `<div class="card ms-empty">${GI.empty('No free mods. Buy level I–II in OUTFITTING, find them on expeditions or combine them in the Mod Bench.', 'cargo')}${GI.btn('OPEN OUTFITTING', 'home.outfit', { cls: 'sm block' })}</div>`}
+      ${kinds.length ? `<div class="item-grid">${kinds.map((x) => GI.itemCard(Object.assign(GI.genRune(x.k, x.l), { qty: x.n, id: 'r_' + x.k + x.l }), { act: 'rune.put' })).join('')}</div>` : `<div class="card ms-empty">${GI.empty('No free mods. Buy level I–II in OUTFITTING, find them on expeditions or combine them in the Mod Synthesis Bench.', 'cargo')}${GI.btn('OPEN OUTFITTING', 'home.outfit', { cls: 'sm block' })}</div>`}
       <div class="card preview-card"><h3>LASER STATS</h3><div class="ms-stats">${rows2}</div></div>
       <div class="ms-actions"><div class="btn-row">${GI.btn('CONFIRM ' + GI.cur('cr', fee), 'rune.ok', { cls: 'primary', off: busy || same || !GI.canPay('cr', fee) })}${GI.btn('RESET', 'rune.reset', { cls: 'ghost', off: same })}</div></div>`;
   }
@@ -313,15 +313,15 @@
     if (c.fa && !byId(c.fa)) c.fa = null;
     if (c.fb && !byId(c.fb)) c.fb = null;
     const a = c.fa ? byId(c.fa) : null, b = c.fb ? byId(c.fb) : null, pv = GI.fusePreview(a, b);
-    return `<div class="card craft-card bench-card"><div class="bench-head">${GI.icon('anvil')}<b>SYNTHESIS BENCH</b></div><details class="bench-help"><summary>HOW IT WORKS</summary><div class="sub">Synthesize two lasers of the same rarity into one new laser: usually the same tier, sometimes higher, sometimes lower (take all mods out first). Each module has 3 craft charges (Craft 0/3); both parents stay with one charge less and need <b>48 h</b> before they can be synthesized again or sold. Equipped lasers and lasers with mods cannot be synthesized.</div></details><div class="bench scene" ${benchSt('fuse')}>${slotBtn(a, 'fuse.slot', 'a')}<i class="bench-op">+</i>${slotBtn(b, 'fuse.slot', 'b')}<i class="bench-op">→</i><div class="slot result ${pv && !pv.bad ? 'ready' : ''}">?</div></div></div>
-      <div class="card preview-card"><h3>SYNTHESIZE PREVIEW</h3>
-        ${pv ? (pv.bad ? `<div class="sub warn">${pv.bad}</div>` : `<div class="kv"><span>${pv.rar.n} (upgrade)</span><b style="color:${pv.rar.c}">${pv.up}%</b></div>
+    return `<div class="card craft-card bench-card"><div class="bench-head">${GI.icon('anvil')}<b>CORE FUSION BENCH</b></div><details class="bench-help"><summary>HOW IT WORKS</summary><div class="sub">Fuse two lasers of the same rarity into one new laser: usually the same tier, sometimes higher, sometimes lower (take all mods out first). Each module has 3 craft charges (Craft 0/3); both parents stay with one charge less and need <b>48 h</b> before they can be synthesized again or sold. Equipped lasers and lasers with mods cannot be synthesized.</div></details><div class="bench scene" ${benchSt('fuse')}>${slotBtn(a, 'fuse.slot', 'a')}<i class="bench-op">+</i>${slotBtn(b, 'fuse.slot', 'b')}<i class="bench-op">→</i><div class="slot result ${pv && !pv.bad ? 'ready' : ''}">?</div></div></div>
+      <div class="card preview-card"><h3>CORE FUSION PREVIEW</h3>
+        ${pv ? (pv.bad ? `<div class="sub warn">${pv.bad}</div>` : `<div class="kv"><span>${pv.rar.n} (higher tier)</span><b style="color:${pv.rar.c}">${pv.up}%</b></div>
           <div class="kv"><span>${a.rar.n || GI.rar(GI.rarIdx(a.rar)).n} (same)</span><b>${100 - pv.up - pv.down}%</b></div>
           ${pv.down ? `<div class="kv"><span>${GI.rar(GI.rarIdx(a.rar) - 1).n} (downgrade)</span><b class="warn">${pv.down}%</b></div>` : ''}
           <div class="kv"><span>Fee (rises with used charges)</span>${GI.cur('cr', pv.cost)}</div>
           <div class="kv"><span>Engineer EXP</span><b>+${pv.exp} EXP</b></div>
           <div class="sub">Both parents stay with one craft charge less and rest for 48 h. The result is a new laser (3 charges, no rest) whose tier is rolled from the chances above.</div>`) : '<div class="sub">Choose two modules.</div>'}
-        <div class="btn-row">${GI.btn('SYNTHESIZE', 'fuse.do', { cls: 'primary', icon: 'anvil', off: !pv || !!pv.bad || !GI.canPay('cr', pv.cost) })}</div></div>`;
+        <div class="btn-row">${GI.btn('CORE FUSION', 'fuse.do', { cls: 'primary', icon: 'anvil', off: !pv || !!pv.bad || !GI.canPay('cr', pv.cost) })}</div></div>`;
   }
   GI.on('fuse.slot', (el) => {
     const c = U().craft, k = el.dataset.id === 'a' ? 'fa' : 'fb';
@@ -356,27 +356,28 @@
     const modSlot = (i) => sel && i < mn ? `<button class="slot filled" style="--tc:${GI.itemCol(sel)}" data-act="mfuse.slot" data-id="${i}"><div class="slot-art">${GI.itemArt(sel)}</div><span>${GI.esc(sel.name.replace(/ Mod [IV]+$/, ''))} ${['I', 'II', 'III', 'IV'][sel.rl - 1]}</span></button>` : `<button class="slot" data-act="mfuse.slot" data-id="${i}">${GI.icon('plus')}</button>`;
     const shSlot = (i) => `<button class="slot shard ${i < sh ? 'filled on' : ''}" data-act="mfuse.shslot" data-id="${i}">${i < sh ? `<div class="slot-art">${GI.itemArt({ cat: 'shard' })}</div>` : GI.icon('plus')}</button>`;
     const res = full ? `<div class="slot result ready"><div class="slot-art">${GI.itemArt({ cat: 'rune', rk: sel.rk, rl: sel.rl + 1 })}</div></div>` : '<div class="slot result">?</div>';
-    return `<div class="card craft-card bench-card"><div class="bench-head">${GI.icon('anvil')}<b>MOD BENCH</b></div>
-        <details class="bench-help"><summary>HOW IT WORKS</summary><div class="sub">Combine <b>${C.need} identical mods</b> (same type and level) into one of the next level. chance depends on the level (50% / 40% / 30%); on failure all ${C.need} mods burn out and you may get Data Fragments. Each Data Fragment adds +${C.shardPct}% (max ${C.maxShards} per attempt).</div></details>
+    return `<div class="card craft-card bench-card"><div class="bench-head">${GI.icon('anvil')}<b>MOD SYNTHESIS BENCH</b></div>
+        <details class="bench-help"><summary>HOW IT WORKS</summary><div class="sub">Combine <b>${C.need} identical mods</b> (same type and level) into one of the next level. Chance depends on the level (50% / 40% / 30%); on failure all ${C.need} mods burn out and you may get Data Fragments. Each Data Fragment adds +${C.shardPct}% (max ${C.maxShards} per attempt). Tier IV Mods do not drop in Salvage Ops — they can only be created here via Synthesis.</div></details>
         <div class="bench col scene" ${benchSt('fuse')}>
           <div class="bench-row">${[0, 1, 2, 3].map(modSlot).join('')}</div>
           <div class="bench-row">${shSlot(0)}${shSlot(1)}<i class="bench-op">→</i>${res}</div>
         </div>
+        <div class="btn-row">${GI.btn('AUTO-FILL 4', 'mfuse.auto', { cls: 'cyan', icon: 'plus', off: !GI.S.items.some((i) => i.cat === 'rune' && i.rl < 4 && (i.qty || 1) >= C.need) })}</div>
         <div class="kv"><span>Data Fragments (have ${have}) · +${C.shardPct}% each</span><b>${sh} / ${C.maxShards}</b></div>
         <div class="sub">Tap a slot to add one mod (the first tap lets you choose the type); tap a filled slot to take one out. Tap a fragment slot to add or remove a fragment.</div>
         </div>
-      <div class="card preview-card"><h3>COMBINE PREVIEW</h3>
+      <div class="card preview-card"><h3>SYNTHESIS PREVIEW</h3>
         ${sel && !full ? `<div class="sub warn">Add ${C.need - mn} more identical mod${C.need - mn > 1 ? 's' : ''} (${mn} / ${C.need}).</div>` : ''}
         ${sel ? `<div class="kv"><span>Result</span><b>${GI.esc(sel.name.replace(/ Mod [IV]+$/, ''))} Mod ${['I', 'II', 'III', 'IV'][sel.rl]}</b></div>
         <div class="kv"><span>Success chance</span><b style="color:#86efac">${Math.round(GI.runeChance(sh, sel.rl))}%</b></div>
         <div class="kv"><span>Fee</span><b>${GI.cur('cr', GI.combineFee(sel.rl))}</b></div>
         <div class="kv"><span>Engineer EXP</span><b>+${D.EXP_RUNE[Math.min(sel.rl, 3) - 1]} EXP</b></div>
         <div class="kv"><span>On failure</span><b class="warn">all ${C.need} mods burn out</b></div>` : '<div class="sub">Pick a stack of at least ' + C.need + ' identical mods.</div>'}
-        <div class="btn-row">${GI.btn('COMBINE', 'mfuse.do', { cls: 'primary', icon: 'anvil', off: !full })}</div></div>`;
+        <div class="btn-row">${GI.btn('SYNTHESIZE MOD', 'mfuse.do', { cls: 'primary', icon: 'anvil', off: !full })}</div></div>`;
   }
   function craftHTML() {
     const c = U().craft;
-    return GI.subtabs([{ id: 'laser', n: 'LASERS' }, { id: 'mod', n: 'MODS' }], c.kind || 'laser', 'craft.kind') + (c.kind === 'mod' ? modFuseHTML() : fuseHTML());
+    return GI.subtabs([{ id: 'laser', n: 'CORE FUSION' }, { id: 'mod', n: 'MOD SYNTHESIS' }], c.kind || 'laser', 'craft.kind') + (c.kind === 'mod' ? modFuseHTML() : fuseHTML());
   }
   GI.on('craft.kind', (el) => { U().craft.kind = el.dataset.id; I.render(); });
   GI.on('mfuse.slot', (el) => {
@@ -385,6 +386,14 @@
     if (!it) { openPicker('mstack', 'CHOOSE MOD'); return; }
     if ((c.mn || 0) >= Math.min(C.need, it.qty || 1)) { GI.toast('You have no more of this mod', 'err'); return; }
     openPicker('mstack2', 'CHOOSE MOD');   // każde kolejne pole też pyta o wybór (jak w Labradorze)
+  });
+  GI.on('mfuse.auto', () => {   // AUTO-FILL 4: wypełnia wszystkie 4 gniazda, jeśli gracz ma min. 4 identyczne mody (ten sam typ i poziom)
+    const c = U().craft, C = D.RUNE_COMBINE;
+    const ok = (i) => i.cat === 'rune' && i.rl < 4 && (i.qty || 1) >= C.need;
+    const cur = byId(c.mstack), pick = cur && ok(cur) ? cur : GI.S.items.filter(ok).sort((a, b) => a.rl - b.rl)[0];
+    if (!pick) { GI.toast('You need ' + C.need + ' identical mods (same type and level)', 'err'); return; }
+    c.mstack = pick.id; c.mn = C.need; c.msh = Math.min(c.msh || 0, C.maxShards, GI.shardCount());
+    GI.tg.haptic('select'); I.render();
   });
   GI.on('mfuse.pick', (el) => { U().craft.mstack = el.dataset.id; I.render(); });
   GI.on('mfuse.shslot', (el) => { const c = U().craft, i = +el.dataset.id, have = GI.shardCount(); const cur = Math.min(c.msh || 0, D.RUNE_COMBINE.maxShards, have); c.msh = i < cur ? i : Math.min(i + 1, have, D.RUNE_COMBINE.maxShards); I.render(); });
@@ -405,29 +414,29 @@
     if (e.target && !byId(e.target)) { e.target = null; e.scroll = null; }
     if (e.scroll && !byId(e.scroll)) e.scroll = null;
     if (e.split && !byId(e.split)) e.split = null;
-    const head = `<div class="out-top">${sw('ench.mode', e.mode, [['ench', 'UPGRADE'], ['split', 'SPLIT']])}</div>`;
+    const head = `<div class="out-top">${sw('ench.mode', e.mode, [['ench', 'OVERCLOCK'], ['split', 'DECONSTRUCT']])}</div>`;
     if (e.mode === 'split') {
       const t = e.split ? byId(e.split) : null;
-      return head + `<div class="card craft-card bench-card"><div class="bench-head">${GI.icon('flask')}<b>SPLIT BENCH</b></div><details class="bench-help"><summary>HOW IT WORKS</summary><div class="sub">Split a laser to destroy it and get <b>6 upgrade kits</b> of its rarity (each has a 1% chance of a higher quality; the Generous Split skill raises it). The laser must have no mods installed. Costs CR.</div></details><div class="bench scene" ${benchSt('split')}>${slotBtn(t, 'split.slot', 's', 'big')}<i class="bench-op">→</i><div class="slot result ${t ? 'ready' : ''}"><span class="res-n">6×</span><span class="res-l">KITS</span></div></div></div>
-        <div class="card preview-card"><h3>SPLIT PREVIEW</h3>
-        ${t ? `<div class="kv"><span>You get</span><b style="color:${GI.itemCol(t)}">6 × ${GI.rar(GI.rarIdx(t.rar)).n} kit</b></div><div class="kv"><span>Fee</span><b>${GI.fmtCr(D.SPLIT_FEE[Math.min(3, (t.tier || 1) - 1)])} CR</b></div><div class="sub warn">The laser will be destroyed.</div>` : '<div class="sub">Choose an unequipped module.</div>'}
-        <div class="btn-row">${GI.btn('SPLIT', 'split.do', { cls: 'primary', icon: 'flask', off: !t })}</div></div>`;
+      return head + `<div class="card craft-card bench-card"><div class="bench-head">${GI.icon('flask')}<b>DECONSTRUCT BENCH</b></div><details class="bench-help"><summary>HOW IT WORKS</summary><div class="sub">Deconstruct a laser to destroy it and get <b>6 Power Conduits</b> of its rarity (each has a 1% chance of a higher quality; the Generous Split skill raises it). The laser must have no mods installed. Costs EMBERS.</div></details><div class="bench scene" ${benchSt('split')}>${slotBtn(t, 'split.slot', 's', 'big')}<i class="bench-op">→</i><div class="slot result ${t ? 'ready' : ''}"><span class="res-n">6×</span><span class="res-l">CONDUITS</span></div></div></div>
+        <div class="card preview-card"><h3>DECONSTRUCT PREVIEW</h3>
+        ${t ? `<div class="kv"><span>You get</span><b style="color:${GI.itemCol(t)}">6 × ${GI.rar(GI.rarIdx(t.rar)).n} Power Conduit</b></div><div class="kv"><span>Fee</span><b>${GI.fmtCr(D.SPLIT_FEE[Math.min(3, (t.tier || 1) - 1)])} EMBERS</b></div><div class="sub warn">The laser will be destroyed.</div>` : '<div class="sub">Choose an unequipped module.</div>'}
+        <div class="btn-row">${GI.btn('DECONSTRUCT', 'split.do', { cls: 'primary', icon: 'flask', off: !t })}</div></div>`;
     }
     const t = e.target ? byId(e.target) : null, sc = e.scroll ? byId(e.scroll) : null;
     const crysHave = GI.S.items.filter((x) => x.cat === 'crystal').reduce((a, x) => a + (x.qty || 1), 0);
     e.crys = GI.clamp(e.crys || 0, 0, Math.min(2, crysHave));
     const pv = t ? GI.enchantPreview(t, sc, e.crys) : null;
     const statRows = t ? `<div class="kv"><span>Max power</span><b>${GI.fmt(GI.powerMax(t))} → <span class="up">${GI.fmt(GI.powerNext(t))}</span></b></div>` : '';
-    return head + `<div class="card craft-card bench-card"><div class="bench-head">${GI.icon('flask')}<b>UPGRADE BENCH</b></div><details class="bench-help"><summary>HOW IT WORKS</summary><div class="sub">Upgrading does not change Speed, Luck or Stamina: it raises the laser's <b>power</b> (extra CORIUM in the mine). Upgrade an unequipped laser (not in use) with a kit of the <b>same rarity</b> (+1 per success, up to +${D.MAX_LVL}). On failure a normal kit resets the module to +0; a Blessed kit keeps the level. A failure with a regular kit always gives Guardian Shards (more for better lasers): each adds +2% success (max 2 per attempt).</div></details><div class="bench scene" ${benchSt('ench')}>${slotBtn(t, 'ench.target', 't', 'big')}<i class="bench-op">+</i>${slotBtn(sc, 'ench.scroll', 'sc')}<i class="bench-op">→</i><div class="slot result ${t && sc ? 'ready' : ''}">${t ? '<span class="res-n">+' + ((t.lvl || 0) + 1) + '</span>' : '?'}</div></div>
+    return head + `<div class="card craft-card bench-card"><div class="bench-head">${GI.icon('flask')}<b>OVERCLOCK BENCH</b></div><details class="bench-help"><summary>HOW IT WORKS</summary><div class="sub">Overclocking does not change Scanner Array, Sensor Sensitivity or Reactor Capacity: it raises the laser's <b>power</b> (extra CORIUM in the mine). Overclock an unequipped laser (not in use) with a Power Conduit of the <b>same rarity</b> (+1 per success, up to +${D.MAX_LVL}). On failure a Power Conduit resets the module to +0; a Cryo-Stabilizer Kit keeps the level. A failure with a Power Conduit always gives Guardian Shards (more for better lasers): each adds +2% success (max 2 per attempt).</div></details><div class="bench scene" ${benchSt('ench')}>${slotBtn(t, 'ench.target', 't', 'big')}<i class="bench-op">+</i>${slotBtn(sc, 'ench.scroll', 'sc')}<i class="bench-op">→</i><div class="slot result ${t && sc ? 'ready' : ''}">${t ? '<span class="res-n">+' + ((t.lvl || 0) + 1) + '</span>' : '?'}</div></div>
         <div class="kv"><span>Guardian Shards (have ${crysHave})</span><span class="stepper">${GI.btn('−', 'ench.crys', { cls: 'sm ghost', data: { id: '-1' } })}<b> ${e.crys} </b>${GI.btn('+', 'ench.crys', { cls: 'sm ghost', data: { id: '1' } })}</span></div></div>
-      <div class="card preview-card"><h3>UPGRADE PREVIEW</h3>
+      <div class="card preview-card"><h3>OVERCLOCK PREVIEW</h3>
         ${t ? `<div class="kv"><span>Level</span><b>+${t.lvl || 0} → ${pv && pv.maxed ? 'MAX' : '+' + ((t.lvl || 0) + 1)}</b></div>${statRows}
           <div class="kv"><span>Success chance</span><b>${Math.round(pv.chance)}%</b></div>${GI.bar(pv.chance, pv.chance >= 50 ? 'good' : pv.chance >= 25 ? '' : 'bad')}
           <div class="kv"><span>Fee</span>${GI.cur('cr', pv.cost)}</div>
           ${pv.bad ? `<div class="sub warn">${pv.bad}</div>` : ''}
           ${sc && !sc.bless && (t.lvl || 0) > 0 ? '<div class="sub warn">A failure will reset this module to +0.</div>' : ''}`
           : '<div class="sub">Choose an unequipped laser and a kit of the same rarity.</div>'}
-        <div class="btn-row">${GI.btn('UPGRADE', 'ench.do', { cls: 'primary', icon: 'flask', off: !t || !pv || pv.maxed || !!pv.bad || !GI.canPay('cr', pv.cost) })}</div></div>`;
+        <div class="btn-row">${GI.btn('OVERCLOCK', 'ench.do', { cls: 'primary', icon: 'flask', off: !t || !pv || pv.maxed || !!pv.bad || !GI.canPay('cr', pv.cost) })}</div></div>`;
   }
   GI.on('ench.mode', (el) => { U().ench.mode = el.dataset.id; I.render(); });
   GI.on('ench.target', () => {
@@ -444,14 +453,14 @@
   GI.on('split.slot', () => { const e = U().ench; if (e.split) { e.split = null; I.render(); } else openPicker('split', 'CHOOSE MODULE'); });
   GI.on('split.do', () => {
     const e = U().ench, it = e.split ? byId(e.split) : null;
-    GI.confirm('SPLIT MODULE', `${esc(GI.itemName(it || { name: '' }))} will be destroyed for 6 upgrade kits.`, () => {
+    GI.confirm('DECONSTRUCT LASER', `${esc(GI.itemName(it || { name: '' }))} will be destroyed for 6 Power Conduits.`, () => {
       const r = GI.doSplit(it);
       if (!r) return;
       e.split = null;
       after();
-      GI.rewardScreen({ title: 'SPLIT DONE', confetti: true, btn: 'COLLECT', art: `<img class="cap-img" src="${GI.IMG.rw_kits}" alt="" draggable="false">`,
-        items: [{ icon: `<img src="${GI.IMG.item_kit}" alt="">`, txt: 'x' + r.n }], sub: `${r.rar.toUpperCase()} upgrade kits${r.special ? ' · <b>' + r.special + '</b> better: higher quality or blessed' : ''}` });
-    }, 'SPLIT');
+      GI.rewardScreen({ title: 'DECONSTRUCTION DONE', confetti: true, btn: 'COLLECT', art: `<img class="cap-img" src="${GI.IMG.rw_kits}" alt="" draggable="false">`,
+        items: [{ icon: `<img src="${GI.IMG.item_kit}" alt="">`, txt: 'x' + r.n }], sub: `${r.rar.toUpperCase()} Power Conduits${r.special ? ' · <b>' + r.special + '</b> better: higher quality or Cryo-Stabilizer' : ''}` });
+    }, 'DECONSTRUCT');
   });
   GI.on('ench.do', () => {
     const e = U().ench, t = e.target ? byId(e.target) : null, sc = e.scroll ? byId(e.scroll) : null;
@@ -464,15 +473,15 @@
     after();
     const btns = [];
     if (!t.eq) btns.push({ t: 'EQUIP', cls: 'primary', fn: () => { GI.equipToggle(t); after(); } });
-    btns.push({ t: 'UPGRADE', cls: 'cyan', fn: () => { U().inv.tab = 'ench'; U().ench.target = t.id; I.render(); } });
+    btns.push({ t: 'OVERCLOCK', cls: 'cyan', fn: () => { U().inv.tab = 'ench'; U().ench.target = t.id; I.render(); } });
     btns.push({ t: 'CLOSE' });
     const badge = (up) => `<div class="er-art ${up ? 'win' : 'lose'}"><span class="er-badge ${up ? 'up' : 'down'}">+${t.lvl || 0} ${up ? '↑' : (r.reset ? '↓' : '')}</span>${GI.itemCard(t)}</div>`;
-    const sharp = `<div class="er-name">FOCUS LVL.${t.lvl || 0} · ${GI.fmt(Math.round(GI.powerUse(t)))} / ${GI.fmt(GI.powerMax(t))}</div>${GI.bar(GI.powerMax(t) ? GI.powerUse(t) / GI.powerMax(t) * 100 : 0, 'cyan', '')}<div class="sub" style="text-align:center">${(t.lvl || 0) === 0 && t.pw ? 'Stored power: ' + GI.fmt(Math.round(t.pw)) + ' · ' : ''}At Lvl.${(t.lvl || 0) + 1} power will be: <b>${GI.fmt(GI.powerNext(t))}</b></div>`;
-    const foc = `Focus ${GI.fmt(Math.round(GI.powerUse(t)))} / ${GI.fmt(GI.powerMax(t))}`;
+    const sharp = `<div class="er-name">BEAM CALIBRATION LVL.${t.lvl || 0} · ${GI.fmt(Math.round(GI.powerUse(t)))} / ${GI.fmt(GI.powerMax(t))}</div>${GI.bar(GI.powerMax(t) ? GI.powerUse(t) / GI.powerMax(t) * 100 : 0, 'cyan', '')}<div class="sub" style="text-align:center">${(t.lvl || 0) === 0 && t.pw ? 'Stored power: ' + GI.fmt(Math.round(t.pw)) + ' · ' : ''}At Lvl.${(t.lvl || 0) + 1} power will be: <b>${GI.fmt(GI.powerNext(t))}</b></div>`;
+    const foc = `Calibration ${GI.fmt(Math.round(GI.powerUse(t)))} / ${GI.fmt(GI.powerMax(t))}`;
     const artImg = (k) => `<img class="cap-img" src="${GI.IMG[k]}" alt="" draggable="false">`;
-    if (r.ok) GI.rewardScreen({ title: 'CONGRATULATIONS!', confetti: true, btn: 'OK', art: artImg('rw_ok'),
-      big: `<div class="rw-amt">+${before} → +${t.lvl}</div>`, sub: `${esc(GI.itemName(t))} upgraded · ${foc}` });
-    else GI.rewardScreen({ title: 'FAILURE!', fx: 'smoke', btn: 'OK', art: artImg('rw_fail'),
+    if (r.ok) GI.rewardScreen({ title: 'OVERCLOCK SUCCESSFUL!', confetti: true, btn: 'OK', art: artImg('rw_ok'),
+      big: `<div class="rw-amt">+${before} → +${t.lvl}</div>`, sub: `${esc(GI.itemName(t))} overclocked · ${foc}` });
+    else GI.rewardScreen({ title: 'OVERCLOCK FAILED!', fx: 'smoke', btn: 'OK', art: artImg('rw_fail'),
       big: `<div class="rw-amt">${r.reset ? '+' + before + ' → +0' : 'Level kept'}</div>`,
       sub: `${r.reset ? 'The level was reset, stored power is kept.' : 'The laser keeps its level.'}`,
       items: r.drop ? [{ icon: `<img src="${GI.IMG.item_shard}" alt="">`, txt: 'x' + r.drop }] : [] });

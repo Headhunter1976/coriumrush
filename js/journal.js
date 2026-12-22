@@ -1,4 +1,4 @@
-/* Dziennik testu (logika, bez interfejsu): dzienne salda i przepływy CR / SCRAP / CORIUM.
+/* Dziennik testu (logika, bez interfejsu): dzienne salda i przepływy EMBERS / SCRAP / CORIUM.
    Dane trafiają do GI.S.journal; GI.journal.report() zwraca tekst do skopiowania. */
 (function () {
   'use strict';
@@ -45,9 +45,9 @@
       const L = [];
       L.push('CORIUM RUSH – TEST STATS');
       L.push('Generated: ' + new Date().toISOString().replace('T', ' ').slice(0, 16) + ' | mode: ' + GI.mode() + ' | test days: ' + keys.length);
-      L.push('Start: ' + D.START[GI.mode()].cr + ' CR, ' + D.START[GI.mode()].scrap + ' SCRAP | POWER_CORIUM ' + D.POWER_CORIUM + ' | player level ' + (S.sector + 1));
+      L.push('Start: ' + D.START[GI.mode()].cr + ' EMBERS, ' + D.START[GI.mode()].scrap + ' SCRAP | POWER_CORIUM ' + D.POWER_CORIUM + ' | player level ' + (S.sector + 1));
       L.push('');
-      L.push('Day | CR end (+in/-out) | SCRAP end (+in/-out) | CORIUM end (+in/-out) | mined | collapses | cycles | mines | level');
+      L.push('Day | EMBERS end (+in/-out) | SCRAP end (+in/-out) | CORIUM end (+in/-out) | mined | collapses | cycles | mines | level');
       let prev = null;
       keys.forEach((k) => {
         const d = J.days[k], e = d.end || {};

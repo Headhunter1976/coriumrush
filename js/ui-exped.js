@@ -1,5 +1,5 @@
 /* =========================================================
-   ui-exped.js – Deep Space Expeditions
+   ui-exped.js – Salvage Ops
    2 próby na 12 h, jedna wyprawa naraz, nagrody: materiały, schematy, sprzęt
    ========================================================= */
 (function () {
@@ -12,12 +12,12 @@
   const MAX_TRIES = 2, WINDOW = 12 * 3600;
   /* Wzorowane na parametrach z gry referencyjnej: czas, trudność (szansa sukcesu), zakresy nagród */
   const DEST = [
-    { id: 'neb', n: 'NEBULA DRIFT', diff: 'EASY', icon: 'scan', min: 5, ok: 90, scrap: [1, 500], cr: [0, 8], k: 1.13, w: [100, 0, 0, 0], inst: 400, exp: 1,
-      d: 'A quiet scan of a gas cloud.', tier: 'Mods LEVEL I' },
-    { id: 'ast', n: 'ASTEROID FIELD', diff: 'MEDIUM', icon: 'mine', min: 7, ok: 60, scrap: [100, 500], cr: [4, 8], k: 0.65, w: [60, 40, 0, 0], inst: 500, exp: 1,
-      d: 'Prospecting in a dense belt.', tier: 'Mods up to LEVEL II' },
-    { id: 'der', n: 'DERELICT STATION', diff: 'HARD', icon: 'skull', min: 10, ok: 30, scrap: [200, 1000], cr: [8, 20], k: 1.0, w: [50, 35, 15, 0], inst: 600, exp: 1,
-      d: 'Salvage from a dead station. Risky.', tier: 'Mods up to LEVEL III' }
+    { id: 'neb', n: 'DEBRIS FIELD', diff: 'EASY', icon: 'scan', min: 5, ok: 90, scrap: [1, 500], cr: [0, 8], k: 1.13, w: [100, 0, 0, 0], inst: 400, exp: 1,
+      d: 'Low-orbit asteroid belt littered with old mining probes. Safe salvage run for Scrap and basic Tier I Mods.', tier: 'Mods Tier I', l: 'Old mining probes still blink their dead beacons here.' },
+    { id: 'ast', n: 'ISOTOPE DRIFT', diff: 'MEDIUM', icon: 'mine', min: 7, ok: 60, scrap: [100, 500], cr: [4, 8], k: 0.65, w: [60, 40, 0, 0], inst: 500, exp: 1,
+      d: 'High-radiation cloud left by a ruptured reactor core. Requires reinforced shielding; yields Tier I–II Mods and Data Fragments.', tier: 'Mods up to Tier II', l: 'The ruptured core left a glow that never fades. Bring shielding.' },
+    { id: 'der', n: 'MELTDOWN HULK', diff: 'HARD', icon: 'skull', min: 10, ok: 30, scrap: [200, 1000], cr: [8, 20], k: 1.0, w: [50, 35, 15, 0], inst: 600, exp: 1,
+      d: 'Unstable, half-melted research cruiser drifting near a Corium anomaly. High failure risk, yields rare Mods up to Tier III.', tier: 'Mods up to Tier III', l: 'A research cruiser caught in the first meltdown. Something inside is still warm.' }
   ];
   E.DEST = DEST;
   E.lv3Factor = (l) => Math.min(1, Math.pow(Math.max(0, l) / 45, 5));   // gładko: 10 -> 0.05%, 20 -> 1.7%, 30 -> 13%, 40 -> 55%, 46+ -> 100%
@@ -25,6 +25,8 @@
      luck 0-9: Jezioro 7.7%, Las 4.4%, Góry 6.8%. Dopasowanie: liniowo ~3.2% + 0.9 pkt proc. na punkt Luck (zgadza się ze średnią 26% i z przykładem ~60% przy wysokim Luck z wiki),
      skalowane lokacją (k = udział względem Gór). Zakresy luck 10+ na labr.my są płatne, więc to dopasowanie, nie dane. */
   E.runeChance = (d, luck) => Math.min(0.75, Math.max(0, 0.032 + 0.009 * luck) * d.k);
+  /* Blokada wypraw wg sektora: zwraca numer SECTOR wymagany do odblokowania lub 0, gdy cel jest dostępny */
+  E.lockSector = (d) => { const need = (D.EXP_UNLOCK || {})[d.id] || 0; return GI.S.sector >= need ? 0 : need + 1; };
   const dest = (id) => DEST.find((x) => x.id === id) || DEST[0];
   const sm = () => 1;                                              // wiki: zakresy nagród są stałe na każdym piętrze (bez skalowania)
   const fee = () => 10;                         // opłata startowa (SCRAP), taka sama dla wszystkich celów
@@ -56,26 +58,26 @@
     if (a) {
       const d = dest(a.dest), left = (a.endsAt - now) / 1000, pct = (1 - left / (d.min * 60)) * 100;
       body = `<div class="card"><div class="exp-banner"><img src="${GI.IMG['exp_' + d.id]}" alt=""></div><h3>${d.n}</h3>
-        <div class="kv"><span>${left > 0 ? 'ON MISSION' : 'RETURNED'}</span><b id="exp-left">${left > 0 ? mmss(left) : 'READY'}</b></div>
+        <div class="kv"><span>${left > 0 ? 'SHUTTLE DEPLOYED' : 'SHUTTLE RETURNED'}</span><b id="exp-left">${left > 0 ? mmss(left) : 'READY'}</b></div>
         <div id="exp-bar" data-total="${d.min * 60}">${GI.bar(pct, left > 0 ? 'cyan' : 'good')}</div>
-        <div class="sub">Your ship is busy: the Anomaly Mine and other expeditions are unavailable.</div>
+        <div class="sub">Your ship is busy: the Corium Anomaly and other salvage ops are unavailable.</div>
         <div class="btn-row">${left > 0
           ? GI.btn('COMPLETE INSTANTLY ' + GI.cur('scrap', instCost(d)), 'exp.skip', { cls: 'cyan', icon: 'bolt', off: !GI.canPay('scrap', instCost(d)) })
           : GI.btn('CLAIM', 'exp.claim', { cls: 'primary', icon: 'gift' })}</div></div>`;
     } else {
       const f = fee(), inMine = C.minePhase() === 'active', inCycle = S.cycle.state !== 'idle';
-      body = (inMine ? '<div class="card"><p class="dlg-text">You are inside the Anomaly Mine. Leave it first to start an expedition.</p></div>' : inCycle ? '<div class="card"><p class="dlg-text">A cycle is in progress (or waiting to be claimed). Finish it first to start an expedition.</p></div>' : '') +
+      body = (inMine ? '<div class="card"><p class="dlg-text">You are inside the Corium Anomaly. Leave it first to deploy a shuttle.</p></div>' : inCycle ? '<div class="card"><p class="dlg-text">A deep space scan is in progress (or waiting to be retrieved). Finish it first to deploy a shuttle.</p></div>' : '') +
         DEST.map((d) => {
-          const can = E.tries() > 0 && !inMine && !inCycle && GI.canPay('scrap', f), m = sm();
-          return `<div class="card exp-card"><div class="exp-banner"><img src="${GI.IMG['exp_' + d.id]}" alt=""><span>${d.diff}</span></div><h3>${GI.icon(d.icon)} ${d.n}</h3>
-          <p class="sub">Expedition — ${d.diff}. ${d.d}</p>
+          const lk = E.lockSector(d), can = !lk && E.tries() > 0 && !inMine && !inCycle && GI.canPay('scrap', f), m = sm();
+          return `<div class="card exp-card${lk ? ' exp-locked' : ''}"><div class="exp-banner"><img src="${GI.IMG['exp_' + d.id]}" alt=""><span>${d.diff}</span></div><h3>${GI.icon(d.icon)} ${d.n}</h3>
+          <p class="sub">Salvage Op — ${d.diff}. ${d.d}</p><p class="sub exp-lore">${d.l}</p>
           <div class="kv"><span>Success chance</span><b>${d.ok}%${bonus() ? ' + ' + bonus() + '%' : ''}</b></div>
           <div class="kv"><span>Reward (SCRAP)</span><b>${range(d.scrap, m)}</b></div>
-          <div class="kv"><span>Reward (CR)</span><b>${d.cr[0]}–${d.cr[1]}</b></div>
+          <div class="kv"><span>Reward (EMBERS)</span><b>${d.cr[0]}–${d.cr[1]}</b></div>
           <div class="kv"><span>Finds (random)</span><b>${d.tier}</b></div>
-          <div class="kv"><span>Mod drop (Luck helps)</span><b>${GI.canMine() ? Math.round(E.runeChance(d, GI.luckPts()) * 100) + '%' : 'needs a real laser'}</b></div>
+          <div class="kv"><span>Mod drop (Sensor Sensitivity helps)</span><b>${GI.canMine() ? Math.round(E.runeChance(d, GI.luckPts()) * 100) + '%' : 'needs a real laser'}</b></div>
           <div class="kv"><span>Duration</span><b>${d.min} MIN</b></div>
-          <div class="btn-row">${GI.btn('START ' + GI.cur('scrap', f), 'exp.go', { cls: 'primary', data: { id: d.id }, off: !can })}</div></div>`;
+          ${lk ? `<div class="exp-lock">${GI.icon('lock')}<b>LOCKED — REACH SECTOR ${lk}</b><small>You are in SECTOR ${GI.S.sector + 1}. Keep running Deep Space Scans to unlock.</small></div>` : `<div class="btn-row">${GI.btn('DEPLOY SHUTTLE ' + GI.cur('scrap', f), 'exp.go', { cls: 'primary', data: { id: d.id }, off: !can })}</div>`}</div>`;
         }).join('');
     }
     return `${top}${body}<div class="btn-row">${GI.btn('RULES', 'exp.info', { cls: 'ghost', icon: 'info' })}</div>`;
@@ -83,21 +85,23 @@
 
   GI.on('home.exped', () => {
     E.fixWindow(Date.now());
-    GI.modal.open('exped', 'EXPEDITIONS', E.html);
+    GI.modal.open('exped', 'SALVAGE OPS', E.html);
   });
-  GI.on('exp.info', () => GI.info('EXPEDITIONS – RULES', `<ul>
+  GI.on('exp.info', () => GI.info('SALVAGE OPS – RULES', `<ul>
     <li>You have <b>${MAX_TRIES} attempts</b>. Each attempt comes back <b>12 h</b> after you use it.</li>
-    <li>Mods can only be found with a <b>real laser</b> equipped when you launch (the Basic Laser finds none). Your total Luck decides how often.</li>
-    <li>While an expedition runs, the ship is <b>busy</b>: no cycle, no Anomaly Mine and no second expedition. It keeps running with the game closed.</li>
-    <li>The start fee is paid in SCRAP. If the expedition <b>fails</b>, the fee is lost and you get nothing. On success you get SCRAP, a few CR and sometimes a mod (mods come only from expeditions and the store).</li>
+    <li>Mods can only be found with a <b>real laser</b> equipped when you launch (the Basic Laser finds none). Your total Sensor Sensitivity decides how often.</li>
+    <li>While an expedition runs, the ship is <b>busy</b>: no deep space scan, no Corium Anomaly and no second expedition. It keeps running with the game closed.</li>
+    <li>The start fee is paid in SCRAP. If the expedition <b>fails</b> (SIGNAL LOST), the fee is lost and you get no loot, but you always recover <b>1 Data Fragment</b> from the wreck's black box. On success you get SCRAP, a few EMBERS and sometimes a mod (mods come only from expeditions and the store).</li>
+    <li>Harder targets unlock as you progress: <b>ISOTOPE DRIFT</b> from SECTOR 3, <b>MELTDOWN HULK</b> from SECTOR 6 (your sector grows with Deep Space Scans).</li>
     <li>Harder targets give more, but the success chance is lower. Scout Intuition and the Explorer achievement add to the success chance.</li>
     <li><b>COMPLETE INSTANTLY</b> skips the waiting for SCRAP.</li>
     <li>Every expedition gives 1 Scout EXP, whatever the outcome.</li></ul>`));
 
   GI.on('exp.go', (el) => {
     const x = GI.S.exped, d = dest(el.dataset.id);
-    if (GI.cycle.asleep()) { GI.toast('Your commander is in hibernation – finish one mining cycle to wake up', 'err'); return; }
+    if (GI.cycle.asleep()) { GI.toast('Your commander is in hibernation – finish one deep space scan to wake up', 'err'); return; }
     E.fixWindow(Date.now());
+    if (E.lockSector(d)) { GI.toast('LOCKED — REACH SECTOR ' + E.lockSector(d), 'err'); GI.tg.haptic('error'); return; }
     if (!E.canLaunch()) { C.ref(); return; }
     if (!GI.spend('scrap', fee(), 'Expedition: ' + d.n)) return;
     x.cd.push(Date.now() + WINDOW * 1000);
@@ -135,18 +139,19 @@
       if (cr > 0) GI.add('cr', cr, 'Expedition: ' + d.n);
       for (const it of items) GI.giveItem(it);
     }
+    if (!ok) GI.giveItem(GI.genShard(1));   // pocieszenie: czarna skrzynka wraku zawsze daje 1 Data Fragment
     GI.addExp('scout', d.exp);
     GI.S.stats.expeds = (GI.S.stats.expeds || 0) + 1;
     x.active = null; x.runs++;
     GI.tg.haptic(ok ? 'success' : 'error');
     GI.save();
     C.ref();
-    if (ok && !items.length && scrap + cr > 0) { GI.rewardScreen({ confetti: true, items: [{ icon: GI.curIcon('scrap'), txt: 'x' + GI.fmt(scrap) }, { icon: GI.curIcon('cr'), txt: 'x' + GI.fmt(cr) }] }); return; }
+    if (ok && !items.length && scrap + cr > 0) { GI.rewardScreen({ title: 'SALVAGE SECURED', confetti: true, items: [{ icon: GI.curIcon('scrap'), txt: 'x' + GI.fmt(scrap) }, { icon: GI.curIcon('cr'), txt: 'x' + GI.fmt(cr) }] }); return; }
     GI.dialog({
-      title: ok ? 'EXPEDITION SUCCESSFUL' : 'EXPEDITION FAILED',
+      title: ok ? 'SALVAGE SECURED' : 'SIGNAL LOST — ABORTED',
       body: ok
-        ? `<p class="dlg-text">${d.n}: ${scrap + cr + items.length ? GI.cur('scrap', scrap) + ' ' + GI.cur('cr', cr) + ' and ' + items.length + ' item(s).' : 'nothing useful this time.'}</p><div class="exp-grid">${items.map((it) => GI.itemCard(it)).join('')}</div>`
-        : '<p class="dlg-text">The expedition found nothing and the fee is lost. Try again, or pick an easier target.</p>',
+        ? `${GI.lore ? GI.lore.pic('lore_5') : ''}<p class="dlg-text">${d.n}: ${scrap + cr + items.length ? GI.cur('scrap', scrap) + ' ' + GI.cur('cr', cr) + ' and ' + items.length + ' item(s).' : 'nothing useful this time.'}</p><div class="exp-grid">${items.map((it) => GI.itemCard(it)).join('')}</div>`
+        : `<p class="dlg-text">The shuttle lost contact with ${d.n} and the fee is lost. Try again, or pick an easier target.</p><p class="dlg-text" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:8px">${GI.IMG.item_shard ? `<img src="${GI.IMG.item_shard}" alt="" style="width:36px;height:36px">` : ''}<b>BLACK BOX RECOVERED — +1 DATA FRAGMENT</b></p>`,
       buttons: [{ t: 'OK', cls: 'primary' }]
     });
   });
