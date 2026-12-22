@@ -194,7 +194,7 @@
     const cards = PACKS.map((ton, i) => {
       const bp = bonusPct(ton), emb = embFor(ton), n = 1 + Math.min(2, Math.floor(i / 2)), img = GI.IMG && GI.IMG.cur_cr;
       return `<div class="card store-card">${bp ? `<span class="chip on">+${bp}% BONUS</span>` : '<span style="height:21px"></span>'}
-        <div class="sc-art swap-art">${img ? `<img src="${img}" alt="" style="height:${34 + i * 9}px">`.repeat(n) : GI.curIcon('cr')}</div>
+        <div class="sc-art swap-art">${img ? `<img src="${img}" alt="" style="height:${28 + i * 6}px">`.repeat(n) : GI.curIcon('cr')}</div>
         <h3>${GI.fmt(emb)} EMBERS</h3>
         <div class="sub">${GI.fmt(ton * EXCH_RATE())} base${bp ? ' + ' + GI.fmt(emb - ton * EXCH_RATE()) + ' bonus' : ''}</div>
         ${GI.btn(tonTxt(ton) + ' TON', 'swap.buy', { cls: 'sm block cyan', data: { id: String(ton) }, off: !ready })}</div>`;
