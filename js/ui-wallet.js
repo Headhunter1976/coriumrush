@@ -176,9 +176,9 @@
       ${chainCardHTML()}
       <div class="card"><h3>WALLET</h3>
         <div class="kv"><span>Status</span><span class="chip ${w.connected ? 'on' : ''}">${w.connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div>
-        ${w.connected ? `<div class="kv"><span>Address</span><b class="addr">${esc(w.addr)}</b></div>` : `<input type="text" id="wal-addr" placeholder="Wallet address (test)" maxlength="64" value="${esc(S.ui.addrDraft || '')}" autocomplete="off">`}
+        ${w.connected ? `<div class="kv"><span>Address</span><b class="addr">${esc(w.tc ? shortAddr(w.addr) : w.addr)}</b></div>` : GI.tc && GI.tc.available() ? '' : `<input type="text" id="wal-addr" placeholder="Wallet address (test)" maxlength="64" value="${esc(S.ui.addrDraft || '')}" autocomplete="off">`}
         <div class="btn-row">${GI.btn(w.connected ? 'DISCONNECT' : 'CONNECT WALLET', 'bank.connect', { cls: w.connected ? 'danger' : 'primary', icon: 'link' })}</div>
-        <div class="sub warn">Local test mode: no real blockchain transactions. In the Telegram release this panel connects to TON Connect.</div></div>
+        <div class="sub warn">${GI.tc && GI.tc.available() ? 'Connects through TON Connect (TESTNET only). The game only sees your public address.' : 'Local test mode: no real blockchain transactions. In the Telegram release this panel connects to TON Connect.'}</div></div>
       <div class="card"><div class="kv"><span>Operation</span>${sw('bank.mode', b.mode, [['dep', 'DEPOSIT'], ['wd', 'WITHDRAW']])}</div>
         <input type="number" id="bank-amt" min="0" step="1" inputmode="decimal" placeholder="${b.mode === 'dep' ? 'Amount of TON' : 'Amount of CORIUM'}" value="${esc(b.amt)}">
         <div class="sub" id="bank-prev"></div>
@@ -206,7 +206,7 @@
     const S = GI.S;
     return `<div class="card"><h3>WITHDRAW TO TON TESTNET</h3>
         <div class="sub warn">Family test only. Tokens go to a TESTNET wallet and have no real value.</div>
-        <input type="text" id="chain-addr" placeholder="Your testnet wallet address (0Q… / kQ…)" maxlength="64" value="${esc(S.ui.chainAddr !== undefined ? S.ui.chainAddr : (S.chainAddr || ''))}" autocomplete="off">
+        <input type="text" id="chain-addr" placeholder="Your testnet wallet address (0Q… / kQ…)" maxlength="64" value="${esc(S.wallet.tc && S.wallet.addr ? S.wallet.addr : (S.ui.chainAddr !== undefined ? S.ui.chainAddr : (S.chainAddr || '')))}" autocomplete="off">
         <input type="number" id="chain-amt" min="0" step="0.01" inputmode="decimal" placeholder="Amount of CORIUM" value="${esc(S.ui.chainAmt || '')}">
         <div class="btn-row">${GI.btn('WITHDRAW TO TESTNET', 'chain.go', { cls: 'cyan', icon: 'withdraw', off: !C.available() })}</div>
         <div id="chain-info">${chainInfoHTML()}</div></div>`;
@@ -238,6 +238,7 @@
   GI.on('bank.mode', (el) => { GI.S.ui.bank.mode = el.dataset.id; W.render(); });
   GI.on('bank.connect', () => {
     const w = GI.S.wallet;
+    if (GI.tc && GI.tc.available() && (!GI.tc.ui || w.tc || !w.connected) && GI.tc.toggle()) return;
     if (w.connected) { w.connected = false; w.addr = ''; }
     else {
       const v = ((document.getElementById('wal-addr') || {}).value || '').trim();

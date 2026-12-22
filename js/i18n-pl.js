@@ -294,7 +294,7 @@
 "(depends on your laser). Today's anomaly is": "(zależy od Twojego lasera). Dzisiejsza anomalia to",
 "(one type for everyone, changes daily at 00:00 UTC). Every EXTRACT yields CORIUM (the only way to earn it) but": "(jeden typ dla wszystkich, zmienia się codziennie o 00:00 UTC). Każde WYDOBYWAJ daje CORIUM (jedyny sposób na jego zdobycie), ale",
 "; STABILIZE restores it.": "; STABILIZUJ go odnawia.",
-"<b>COMPLETE INSTANTLY</b> skips the waiting for SCRAP.": "<b>COMPLETE INSTANTLY</b> pomija czekanie za SCRAP.",
+"<b>COMPLETE INSTANTLY</b> skips the waiting for CORIUM.": "<b>COMPLETE INSTANTLY</b> pomija czekanie za CORIUM.",
 "<b>Crystal Vein Hit:</b> each EXTRACT minute has a small chance (grows with Sensor Sensitivity) to hit a pure crystal vein: <b>×2.5 CORIUM</b> that minute, but the core loses stability twice as fast.": "<b>Trafienie w żyłę kryształu:</b> każda minuta WYDOBYWAJ ma małą szansę (rośnie z Czułością Czujników) na trafienie w czystą żyłę: <b>×2,5 CORIUM</b> w tej minucie, ale rdzeń traci stabilność dwa razy szybciej.",
 "<b>EXTRACT</b> is free: it yields <b>CORIUM</b> (the only way to earn CORIUM), and wears the core. <b>STABILIZE</b> costs SCRAP and restores 12% core stability.": "<b>WYDOBYWAJ</b> jest darmowe: daje <b>CORIUM</b> (jedyny sposób na jego zdobycie) i zużywa rdzeń. <b>STABILIZUJ</b> kosztuje SCRAP i przywraca 12% stabilności rdzenia.",
 "<b>Helpers:</b> all lasers you own give points (1 / 2 / 3 / 4 by class). At 3 / 10 / 30 / 80 points you get 1 / 2 / 3 / 4 helpers, which multiply your CORIUM ×2 / ×3 / ×4 / ×5. Tap the helper icon for details.": "<b>Pomocnicy:</b> wszystkie posiadane lasery dają punkty (1 / 2 / 3 / 4 wg klasy). Przy 3 / 10 / 30 / 80 punktach masz 1 / 2 / 3 / 4 pomocników, którzy mnożą Twoje CORIUM ×2 / ×3 / ×4 / ×5. Dotknij ikony pomocnika, aby zobaczyć szczegóły.",
@@ -758,6 +758,12 @@
   I.addX([
     [/^Rate: 1 TON = (\d+) CORIUM \(test mode\)$/, 'Kurs: 1 TON = $1 CORIUM (tryb testowy)'],
     [/^Rate: 1 TON = (\d+) CORIUM$/, 'Kurs: 1 TON = $1 CORIUM']
+  ]);
+    I.add({"Connects through TON Connect (TESTNET only). The game only sees your public address.": "Łączy przez TON Connect (tylko TESTNET). Gra widzi wyłącznie Twój publiczny adres.", "Switch Tonkeeper to TESTNET first": "Najpierw przełącz Tonkeepera na TESTNET", "CONNECTED": "POŁĄCZONY", "DISCONNECT": "ROZŁĄCZ", "Connect a wallet first.": "Najpierw połącz portfel.", "Address": "Adres"});
+  I.addX([
+    [/^The shuttle lost contact with (.+)\. The fee is lost, but the black box was recovered\.$/, (m, x) => 'Wahadłowiec stracił kontakt: ' + T(x) + '. Opłata przepadła, ale czarna skrzynka została odzyskana.'],
+    [/^(.+): nothing useful this time\.(.*)$/, (m, x, r) => T(x) + ': tym razem nic przydatnego.' + r],
+    [/^\+(\d+) EXP$/, '+$1 PD']
   ]);
   I.addX([[/^STEP (\d+)\/(\d+)$/, 'KROK $1/$2']]);
 })();

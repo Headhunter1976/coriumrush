@@ -12,11 +12,11 @@
   const MAX_TRIES = 2, WINDOW = 12 * 3600;
   /* Wzorowane na parametrach z gry referencyjnej: czas, trudność (szansa sukcesu), zakresy nagród */
   const DEST = [
-    { id: 'neb', n: 'DEBRIS FIELD', diff: 'EASY', icon: 'scan', min: 5, ok: 90, scrap: [1, 500], cr: [0, 8], k: 1.13, w: [100, 0, 0, 0], inst: 400, exp: 1,
+    { id: 'neb', n: 'DEBRIS FIELD', diff: 'EASY', icon: 'scan', min: 5, ok: 90, scrap: [1, 500], cr: [0, 8], k: 1.13, w: [100, 0, 0, 0], inst: 0.5, exp: 1,
       d: 'Low-orbit asteroid belt littered with old mining probes. Safe salvage run for Scrap and basic Tier I Mods.', tier: 'Mods Tier I', l: 'Old mining probes still blink their dead beacons here.' },
-    { id: 'ast', n: 'ISOTOPE DRIFT', diff: 'MEDIUM', icon: 'mine', min: 7, ok: 60, scrap: [100, 500], cr: [4, 8], k: 0.65, w: [60, 40, 0, 0], inst: 500, exp: 1,
+    { id: 'ast', n: 'ISOTOPE DRIFT', diff: 'MEDIUM', icon: 'mine', min: 7, ok: 60, scrap: [100, 500], cr: [4, 8], k: 0.65, w: [60, 40, 0, 0], inst: 0.75, exp: 1,
       d: 'High-radiation cloud left by a ruptured reactor core. Requires reinforced shielding; yields Tier I–II Mods and Data Fragments.', tier: 'Mods up to Tier II', l: 'The ruptured core left a glow that never fades. Bring shielding.' },
-    { id: 'der', n: 'MELTDOWN HULK', diff: 'HARD', icon: 'skull', min: 10, ok: 30, scrap: [200, 1000], cr: [8, 20], k: 1.0, w: [50, 35, 15, 0], inst: 600, exp: 1,
+    { id: 'der', n: 'MELTDOWN HULK', diff: 'HARD', icon: 'skull', min: 10, ok: 30, scrap: [200, 1000], cr: [8, 20], k: 1.0, w: [50, 35, 15, 0], inst: 1, exp: 1,
       d: 'Unstable, half-melted research cruiser drifting near a Corium anomaly. High failure risk, yields rare Mods up to Tier III.', tier: 'Mods up to Tier III', l: 'A research cruiser caught in the first meltdown. Something inside is still warm.' }
   ];
   E.DEST = DEST;
@@ -62,7 +62,7 @@
         <div id="exp-bar" data-total="${d.min * 60}">${GI.bar(pct, left > 0 ? 'cyan' : 'good')}</div>
         <div class="sub">Your ship is busy: the Corium Anomaly and other salvage ops are unavailable.</div>
         <div class="btn-row">${left > 0
-          ? GI.btn('COMPLETE INSTANTLY ' + GI.cur('scrap', instCost(d)), 'exp.skip', { cls: 'cyan', icon: 'bolt', off: !GI.canPay('scrap', instCost(d)) })
+          ? GI.btn('COMPLETE INSTANTLY ' + GI.cur('corium', String(instCost(d))), 'exp.skip', { cls: 'cyan', icon: 'bolt', off: !GI.canPay('corium', instCost(d)) })
           : GI.btn('CLAIM', 'exp.claim', { cls: 'primary', icon: 'gift' })}</div></div>`;
     } else {
       const f = fee(), inMine = C.minePhase() === 'active', inCycle = S.cycle.state !== 'idle';
@@ -94,7 +94,7 @@
     <li>The start fee is paid in SCRAP. If the expedition <b>fails</b> (SIGNAL LOST), the fee is lost and you get no loot, but you always recover <b>1 Data Fragment</b> from the wreck's black box. On success you get SCRAP, a few EMBERS and sometimes a mod (mods come only from expeditions and the store).</li>
     <li>Harder targets unlock as you progress: <b>ISOTOPE DRIFT</b> from SECTOR 3, <b>MELTDOWN HULK</b> from SECTOR 6 (your sector grows with Deep Space Scans).</li>
     <li>Harder targets give more, but the success chance is lower. Scout Intuition and the Explorer achievement add to the success chance.</li>
-    <li><b>COMPLETE INSTANTLY</b> skips the waiting for SCRAP.</li>
+    <li><b>COMPLETE INSTANTLY</b> skips the waiting for CORIUM.</li>
     <li>Every expedition gives 1 Scout EXP, whatever the outcome.</li></ul>`));
 
   GI.on('exp.go', (el) => {
@@ -115,8 +115,8 @@
     const a = GI.S.exped.active;
     if (!a || Date.now() >= a.endsAt) { C.ref(); return; }
     const d = dest(a.dest);
-    GI.confirm('COMPLETE INSTANTLY', 'Finish the expedition now for ' + GI.cur('scrap', instCost(d)) + '?', () => {
-      if (!GI.spend('scrap', instCost(d), 'Expedition: instant finish')) return;
+    GI.confirm('COMPLETE INSTANTLY', 'Finish the expedition now for ' + GI.cur('corium', String(instCost(d))) + '?', () => {
+      if (!GI.spend('corium', instCost(d), 'Expedition: instant finish')) return;
       a.endsAt = Date.now();
       C.ref();
     }, 'PAY');
@@ -146,13 +146,26 @@
     GI.tg.haptic(ok ? 'success' : 'error');
     GI.save();
     C.ref();
-    if (ok && !items.length && scrap + cr > 0) { GI.rewardScreen({ title: 'SALVAGE SECURED', confetti: true, items: [{ icon: GI.curIcon('scrap'), txt: 'x' + GI.fmt(scrap) }, { icon: GI.curIcon('cr'), txt: 'x' + GI.fmt(cr) }] }); return; }
-    GI.dialog({
+    /* ekran wyniku: baner celu, kafelki łupu, PD Zwiadowcy */
+    const ic = (h) => `<div class="rw-ic">${h}</div>`;
+    const boxes = [];
+    const box = (icon, txt, cls) => boxes.push({ icon, txt, cls });
+    if (ok) {
+      if (scrap > 0) box(GI.curIcon('scrap'), 'x' + GI.fmt(scrap));
+      if (cr > 0) box(GI.curIcon('cr'), 'x' + GI.fmt(cr));
+      for (const it of items) box(GI.itemArt ? GI.itemArt(it) : '', GI.itemName(it));
+    } else if (GI.IMG.item_shard) box(`<img src="${GI.IMG.item_shard}" alt="">`, '+1 DATA FRAGMENT');
+    box(GI.icon('compass'), '+' + d.exp + ' EXP');
+    const lore = d.l ? `<br><small>${d.l}</small>` : '';
+    GI.rewardScreen({
       title: ok ? 'SALVAGE SECURED' : 'SIGNAL LOST — ABORTED',
-      body: ok
-        ? `${GI.lore ? GI.lore.pic('lore_5') : ''}<p class="dlg-text">${d.n}: ${scrap + cr + items.length ? GI.cur('scrap', scrap) + ' ' + GI.cur('cr', cr) + ' and ' + items.length + ' item(s).' : 'nothing useful this time.'}</p><div class="exp-grid">${items.map((it) => GI.itemCard(it)).join('')}</div>`
-        : `<p class="dlg-text">The shuttle lost contact with ${d.n} and the fee is lost. Try again, or pick an easier target.</p><p class="dlg-text" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:8px">${GI.IMG.item_shard ? `<img src="${GI.IMG.item_shard}" alt="" style="width:36px;height:36px">` : ''}<b>BLACK BOX RECOVERED — +1 DATA FRAGMENT</b></p>`,
-      buttons: [{ t: 'OK', cls: 'primary' }]
+      fx: ok ? 'sparks' : 'smoke',
+      sub: ok
+        ? d.n + (scrap + cr + items.length ? '' : ': nothing useful this time.') + lore
+        : 'The shuttle lost contact with ' + d.n + '. The fee is lost, but the black box was recovered.',
+      big: `<img class="exp-res-img${ok ? '' : ' fail'}" src="${GI.IMG['exp_' + d.id]}" alt="">`,
+      items: boxes,
+      btn: ok ? 'COLLECT' : 'OK'
     });
   });
 
