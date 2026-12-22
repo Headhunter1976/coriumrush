@@ -754,5 +754,10 @@
     [/^Your (SCOUT|TECHNICIAN|ENGINEER) EXP$/, (m, x) => 'Twoje PD (' + T(x).toLowerCase() + ')'],
     [/^(OVERCHARGE|PROSPECTOR|THERMAL SINK) MOD (I|II|III|IV)$/, (m, a, l) => 'MOD ' + ({ 'OVERCHARGE': 'PRZEŁADOWANIA', 'PROSPECTOR': 'POSZUKIWACZA', 'THERMAL SINK': 'CHŁODNICY TERMICZNEJ' })[a] + ' ' + l]
   ]);
+    I.add({"Mined (counted by the server)": "Wykopane (liczone przez serwer)", "Available to withdraw": "Dostępne do wypłaty", "Daily limit left": "Pozostały limit dzienny", "LAST WITHDRAWALS": "OSTATNIE WYPŁATY", "QUEUED": "W KOLEJCE", "SENDING": "WYSYŁANIE", "SENT": "WYSŁANO", "FAILED": "NIEUDANA", "Withdrawals are not enabled on the server yet.": "Wypłaty nie są jeszcze włączone na serwerze.", "Loading…": "Ładowanie…", "Wallet": "Portfel"});
+  I.addX([
+    [/^Rate: 1 TON = (\d+) CORIUM \(test mode\)$/, 'Kurs: 1 TON = $1 CORIUM (tryb testowy)'],
+    [/^Rate: 1 TON = (\d+) CORIUM$/, 'Kurs: 1 TON = $1 CORIUM']
+  ]);
   I.addX([[/^STEP (\d+)\/(\d+)$/, 'KROK $1/$2']]);
 })();
