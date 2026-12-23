@@ -57,7 +57,8 @@
     const now = Date.now(), y = m.you, c = m.cfg;
     const coll = m.status === 'collapsed', dep = m.status === 'depleted';
     const b = BAND[m.band] || ['', '', 50];
-    const art = GI.anomalySVG(coll || dep ? 0 : b[2], coll || dep ? 'dead' : '', 'yellow');
+    const coreV = typeof m.core === 'number' ? m.core : (m.band === 'stable' ? 90 : m.band === 'unstable' ? 50 : 20);
+    const art = GI.anomalySVG(coll || dep ? 0 : coreV, coll || dep ? 'dead' : '', 'yellow');
     const evLeft = Math.max(0, y.evacUntil - now);
     const statusChip = coll ? `<span class="chip bad">COLLAPSED · reopens in ${mmss(m.reopenAt - now)}</span>`
       : dep ? '<span class="chip amber">DEPLETED until 00:00 UTC</span>' : `<span class="chip on">ONLINE</span> <span class="chip ${b[1] === 'bad' ? 'bad' : b[1] === 'good' ? 'on' : 'amber'}">CORE ${b[0]}</span>`;
@@ -72,7 +73,9 @@
       <div class="card"><h3>SECTOR ANOMALY</h3>
         <div class="kv"><span>Status</span><b>${statusChip}</b></div>
         <div class="kv"><span>Daily reserve</span><b>${m.poolPct}%</b></div>${GI.bar(m.poolPct, m.poolPct > 25 ? 'cyan' : 'bad', m.poolPct + '%')}
-        <div class="sub">Shared by all pilots. Resets at 00:00 UTC (in ${mmss(m.dayEnds - now)}).</div></div>
+        <div class="sub">Shared by all pilots. Resets at 00:00 UTC (in ${mmss(m.dayEnds - now)}).</div>
+        ${coll || dep ? '' : `<div class="kv"><span>Anomaly core</span><b>${coreV}%</b></div>${GI.bar(coreV, coreV > 60 ? 'good' : coreV > 35 ? '' : 'bad', coreV + '%')}
+        <div class="sub">EXTRACT wears the core, STABILIZE repairs it. Low core = the anomaly can collapse.</div>`}</div>
       <div class="card mine-loot"><h3>CARGO ON BOARD</h3>
         <div class="kv"><span>CORIUM (lost if the core collapses)</span><b>${GI.cur('corium', cor(y.pending))}</b></div>
         <div class="kv"><span>Secured so far</span><b>${GI.cur('corium', cor(y.banked))}</b></div>
@@ -128,7 +131,7 @@
   GI.on('sector.info', () => GI.info('SECTOR ANOMALY – RULES', `<ul>
     <li>One anomaly shared by <b>all pilots</b>. The server decides every result.</li>
     <li><b>EXTRACT</b> adds CORIUM to your cargo and wears the core. <b>STABILIZE</b> restores the core for everyone and adds a little cargo. Tap an action once: it takes a minute, pays out at the end and then <b>repeats by itself</b> for a run of about 15 minutes, even when the game is closed. Tap the other action to queue it after the current one, or STOP to end the run.</li>
-    <li>You only see the core band: <b>STABLE / UNSTABLE / CRITICAL</b>. The exact value is hidden, and below the safe zone every extraction can collapse the core.</li>
+    <li>The <b>core bar</b> shows how stable the anomaly is (rounded to 5%). Below about half, every extraction can collapse the core, and at 0% it collapses for sure.</li>
     <li><b>Collapse:</b> every pilot loses the cargo they have not secured, and the anomaly is closed while it rebuilds.</li>
     <li><b>EVACUATE</b> secures your cargo into your CORIUM balance and ends your run. Afterwards you cannot extract for a while, so do not evacuate after every dig.</li>
     <li>There is a <b>daily reserve</b> of CORIUM for the whole sector. When it runs out the anomaly is closed until 00:00 UTC.</li>
