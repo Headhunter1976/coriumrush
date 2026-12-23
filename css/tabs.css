@@ -935,3 +935,4 @@
 .rw-box b { font-size: 11px; word-break: normal; overflow-wrap: normal; hyphens: none; }
 .sc-art.swap-art { display: flex; align-items: flex-end; justify-content: center; height: 84px; overflow: hidden; }
 .sc-art.swap-art img { width: auto; max-width: none; flex: 0 0 auto; margin: 0 -7px; object-fit: contain; filter: drop-shadow(0 0 6px rgba(0, 0, 0, .6)); }
+.chip.bad { color: var(--bad, #ff6b5e); border-color: var(--bad, #ff6b5e); }

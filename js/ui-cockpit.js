@@ -612,7 +612,7 @@
 
   GI.on('home.mine', () => {
     C.mineStep(Date.now());
-    GI.modal.open('mine', 'CORIUM ANOMALY', C.mineHTML);
+    GI.modal.open('mine', 'CORIUM ANOMALY', () => (GI.sector ? GI.sector.wrap(C.mineHTML) : C.mineHTML()));
   });
   GI.on('mine.helpers', () => {
     const h = GI.helpers(), RN = ['Scavenger', 'Industrial', 'Military', 'Guardian'];
