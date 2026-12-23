@@ -12,6 +12,15 @@
   const view = () => GI.S.ui.mineView || (X.available() ? 'sector' : 'own');
   const open = () => GI.modal && GI.modal.id === 'mine' && view() === 'sector';
 
+  /* te same warunki wejścia co w kopalni osobistej: statek musi być wolny */
+  X.blocked = () => {
+    const S = GI.S;
+    if (GI.cycle && GI.cycle.asleep && GI.cycle.asleep()) return 'Your commander is in hibernation – finish one deep space scan to wake up';
+    if (S.exped && S.exped.active) return 'Ship busy on an expedition';
+    if (GI.canMine && !GI.canMine()) return 'The Basic Laser cannot extract here – equip a crafted or bought laser';
+    if (S.cycle && S.cycle.state !== 'idle') return 'Finish and claim your scan first';
+    return '';
+  };
   X.available = () => !!(GI.chain && GI.chain.available());
 
   /* CORIUM zabezpieczone na serwerze doliczamy do konta w grze (tylko różnicę względem tego, co już dostaliśmy) */
@@ -37,10 +46,10 @@
     if (!X.available() || X.busy) return;
     const due = X.state && X.state.you && X.state.you.cur && Date.now() >= X.state.you.curEnd - 300;   // akcja właśnie się kończy: pytaj częściej
     if (!force && Date.now() - X.last < (due ? 1200 : 4000)) return;
-    X.last = Date.now(); X.busy = true;
+    X.last = Date.now(); X.busy = true; const ver = X.ver || 0;
     try {
       const j = await GI.chain.call('mine_state');
-      if (j && j.ok) { X.err = ''; X.apply(j.mine); } else X.err = (j && j.error) || 'Server error';
+      if (j && j.ok) { X.err = ''; if (ver === (X.ver || 0)) X.apply(j.mine); }      // odpowiedź starsza niż Twoja akcja nie nadpisuje nowszego stanu else X.err = (j && j.error) || 'Server error';
     } catch (e) { X.err = /HTTP 401|403/.test(String(e && e.message)) ? 'Server rejected the login: open the game from Telegram' : 'No connection to the server'; }
     X.busy = false;
     if (open()) GI.modal.refresh();
@@ -53,6 +62,7 @@
   function statsHTML(st) {
     const row = (lab, w) => `<div class="kv"><span>${lab}</span><b>${w.dig} ⛏ · ${w.repair} 🔧 · ${w.visitors} 👤${w.collapse ? ' · ' + w.collapse + ' ✖' : ''}</b></div>`;
     return `<div class="card mine-stats"><h3>SECTOR ACTIVITY</h3>
+      <div class="kv"><span>In the mine now</span><b>${st.inside || 0} 👤${st.status === 'open' && st.you.runEnd > Date.now() ? ' · you are inside' : ''}</b></div>
       ${row('Last 30 min', st.stats.m30)}${row('Last hour', st.stats.h1)}${row('Last 2 hours', st.stats.h2)}
       <div class="sub">⛏ extractions · 🔧 stabilizations · 👤 pilots · ✖ meltdowns</div>
       <div class="kv"><span>Meltdowns today</span><b>${st.collapses}</b></div></div>`;
@@ -79,8 +89,9 @@
     const run = !inRun ? `<div class="mine-status">${injured ? 'YOU ARE INJURED' : 'ENTER TO START YOUR RUN'}</div>`
       : cur ? `<div class="mine-status">NOW: ${nm(cur)}${au && au !== cur ? ' · NEXT: ' + nm(au) : ' · REPEATS'} · run ends in ${mmss(runLeft)}</div>`
       : `<div class="mine-status">PICK AN ACTION · run ends in ${mmss(runLeft)}</div>`;
+    const blk = inRun || injured || coll || dep ? '' : X.blocked();
     const enter = inRun ? '' : injured ? `<div class="btn-row"><button class="btn block mine-act disabled"><span>INJURED</span><small>Cannot enter for ${mmss(y.lockUntil - now)}</small></button></div>`
-      : `<div class="btn-row"><button class="btn primary block mine-act ${coll || dep ? 'disabled' : ''}" data-act="sector.enter"><span>ENTER THE ANOMALY</span><small>Fee ${c.fee} EMBERS · run ${c.sessionMin + extra} min</small></button></div>`;
+      : `<div class="btn-row"><button class="btn primary block mine-act ${coll || dep || blk ? 'disabled' : ''}" data-act="sector.enter"><span>ENTER THE ANOMALY</span><small>Fee ${c.fee} EMBERS · run ${c.sessionMin + extra} min</small></button></div>${blk ? `<div class="sub warn" style="text-align:center">${blk}</div>` : ''}`;
     return `<div class="mine-head"><div class="mine-art">${art}</div><button class="icon-btn" data-act="sector.info" aria-label="Rules">${GI.icon('info')}</button></div>
       <div class="card"><h3>SECTOR ANOMALY</h3>
         <div class="kv"><span>Status</span><b>${statusChip}</b></div>
@@ -113,11 +124,13 @@
   GI.on('mine.view', (el) => { GI.S.ui.mineView = el.dataset.id === 'sector' ? 'sector' : 'own'; if (view() === 'sector') X.fetch(true); GI.modal.refresh(); });
 
   async function call(action, type, ext) {
-    if (!X.available() || X.busy || !X.state) return null;
+    if (!X.available() || !X.state) return null;
+    for (let i = 0; i < 60 && X.busy; i++) await new Promise((r) => setTimeout(r, 100));      // trwa odpytywanie o stan: poczekaj, zamiast gubić dotknięcie
+    if (X.busy) return null;
     X.busy = true;
     let j = null;
     try { j = await GI.chain.call(action, Object.assign({ type }, ext || {})); } catch (e) { GI.toast('No connection to the server', 'err'); }
-    X.busy = false;
+    X.busy = false; X.ver = (X.ver || 0) + 1;
     if (!j) return null;
     if (j.mine) X.apply(j.mine);
     if (!j.ok) { GI.toast(j.error || 'Action refused', 'err'); GI.tg.haptic('error'); }
@@ -134,6 +147,7 @@
   });
   GI.on('sector.enter', async () => {
     const m = X.state; if (!m || m.status !== 'open') return;
+    const blk = X.blocked(); if (blk) { GI.toast(blk, 'err'); GI.tg.haptic('error'); return; }
     const fee = m.cfg.fee || 0;
     if (!GI.canPay('cr', fee)) { GI.toast('Not enough EMBERS', 'err'); GI.tg.haptic('error'); return; }
     const extra = Math.max(0, Math.min(m.cfg.maxExtra || 0, Math.floor((GI.staminaCycle && GI.staminaCycle()) || 0)));

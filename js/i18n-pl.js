@@ -852,6 +852,7 @@
     "Today's anomaly": "Dzisiejsza anomalia",
     "CRITICAL CORE (+30%)": "KRYTYCZNY RDZEŃ (+30%)",
     "DORMANT ASTEROID (−8%)": "UŚPIONA ASTEROIDA (−8%)",
+    "In the mine now": "W kopalni teraz",
     "ENTER THE ANOMALY": "WEJDŹ DO ANOMALII",
     "ENTER TO START YOUR RUN": "WEJDŹ, BY ROZPOCZĄĆ WYPRAWĘ",
     "enter first": "najpierw wejdź",
@@ -887,6 +888,7 @@
     [/^Core stabilized: \+(.+) CORIUM on board$/, 'Rdzeń ustabilizowany: +$1 CORIUM na pokładzie'],
     [/^The Sector Anomaly collapsed\. (?:Thanks to your stabilizing you kept all of your cargo \((.+) CORIUM\)\. |You lost (.+) CORIUM of unsecured cargo\. )?(?:You are injured and cannot enter for (\d+) h\. )?It rebuilds in (\d+) min\.$/, (m, k, l, h, n) => 'Anomalia sektora się zawaliła. ' + (k ? 'Dzięki stabilizacji zachowałeś cały ładunek (' + k + ' CORIUM). ' : l ? 'Straciłeś ' + l + ' CORIUM niezabezpieczonego ładunku. ' : '') + (h ? 'Jesteś kontuzjowany i nie możesz wejść przez ' + h + ' h. ' : '') + 'Odbudowa potrwa ' + n + ' min.'],
     [/^1 stabilization per (\d+) extractions keeps your cargo in a collapse\.$/, '1 stabilizacja na $1 wydobyć ratuje Twój ładunek przy zawale.'],
+    [/^(\d+) 👤 · you are inside$/, '$1 👤 · jesteś w środku'],
     [/^Cannot enter for (.+)$/, 'Bez wejścia jeszcze $1'],
     [/^The Sector Anomaly collapsed\. (?:You lost (.+) CORIUM of unsecured cargo\. )?Thanks to your stabilizing you kept (.+) CORIUM\. Every pilot lost their unsecured cargo\. It rebuilds in (\d+) min\.$/, (m, l, k, n) => 'Anomalia sektora się zawaliła. ' + (l ? 'Straciłeś ' + l + ' CORIUM niezabezpieczonego ładunku. ' : '') + 'Dzięki stabilizacji uratowałeś ' + k + ' CORIUM. Każdy pilot stracił niezabezpieczony ładunek. Odbudowa potrwa ' + n + ' min.'],
     [/^The Sector Anomaly collapsed\. (?:You lost (.+) CORIUM of unsecured cargo\. )?Every pilot lost their unsecured cargo\. It rebuilds in (\d+) min\.$/, (m, l, n) => 'Anomalia sektora się zawaliła. ' + (l ? 'Straciłeś ' + l + ' CORIUM niezabezpieczonego ładunku. ' : '') + 'Każdy pilot stracił niezabezpieczony ładunek. Odbudowa potrwa ' + n + ' min.']
