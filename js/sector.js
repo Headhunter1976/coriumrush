@@ -29,7 +29,8 @@
   };
   X.fetch = async (force) => {
     if (!X.available() || X.busy) return;
-    if (!force && Date.now() - X.last < 4000) return;
+    const due = X.state && X.state.you && X.state.you.cur && Date.now() >= X.state.you.curEnd - 300;   // akcja właśnie się kończy: pytaj częściej
+    if (!force && Date.now() - X.last < (due ? 1200 : 4000)) return;
     X.last = Date.now(); X.busy = true;
     try {
       const j = await GI.chain.call('mine_state');
