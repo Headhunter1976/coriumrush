@@ -14,7 +14,7 @@
   C.initData = () => { try { return (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || ''; } catch (e) { return ''; } };
   C.available = () => !!(C.url() && C.initData());
   C.mined = () => { const m = GI.S.mine; return (m && m.stats && m.stats.total && m.stats.total.corium) || 0; };
-  C.spent = () => GI.S.cSpent || 0;
+  C.spent = () => Math.max(0, (GI.S.cSpent || 0) - GI.cFreeInit());      // wydatki ponad CORIUM spoza kopalni (te serwer odejmuje od wykopanych)
   C.state = null;       // ostatni stan z serwera (kwoty w nano)
   C.configured = false;
   C.err = '';

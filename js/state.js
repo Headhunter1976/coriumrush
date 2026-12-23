@@ -166,8 +166,16 @@
     if (S.hist.length > 300) S.hist.length = 300;
   };
   /* silent=true: bez wpisu w historii (np. pasywny przychód) */
+  /* CORIUM spoza kopalni (nagrody, bonusy) serwer nie liczy jako "wykopane". Wydatki najpierw pokrywa się z niego (cFree), dopiero reszta zmniejsza kwotę do wypłaty. */
+  const MINED_NOTE = /^(Anomaly Mine: CORIUM mined|Sector Anomaly: cargo secured)$/;
+  GI.cFreeInit = function () {
+    const S = GI.S;
+    if (S.cFree === undefined) { const m = (S.mine && S.mine.stats && S.mine.stats.total && S.mine.stats.total.corium) || 0; S.cFree = Math.max(0, S.corium + (S.cSpent || 0) - m - (S.sBank || 0)); }   // stare zapisy: szacunek (lekko zaniżony = ostrożny)
+    return S.cFree;
+  };
   GI.add = function (cur, amt, note, silent) {
     const S = GI.S;
+    if (cur === 'corium') { GI.cFreeInit(); if (amt > 0 && !MINED_NOTE.test(note || '')) S.cFree += amt; }
     S[cur] += amt;
     if (cur === 'cr' && amt > 0) S.stats.crEarned += amt;
     if (cur === 'scrap' && amt > 0) S.stats.scrapEarned += amt;
