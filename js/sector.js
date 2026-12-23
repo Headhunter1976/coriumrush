@@ -21,6 +21,7 @@
     if (S.cycle && S.cycle.state !== 'idle') return 'Finish and claim your scan first';
     return '';
   };
+  X.fee = (m) => Math.max(0, Math.round(GI.mineCore.mineFee() * ((m && m.cfg && m.cfg.feeMult != null) ? m.cfg.feeMult : 1)));      // jak w kopalni osobistej: wg klasy lasera
   X.available = () => !!(GI.chain && GI.chain.available());
 
   /* CORIUM zabezpieczone na serwerze doliczamy do konta w grze (tylko różnicę względem tego, co już dostaliśmy) */
@@ -86,12 +87,13 @@
       return `<button class="btn ${cls} mine-act ${ok ? '' : 'disabled'} ${on ? 'is-active' : ''} ${queued ? 'is-queued' : ''}" data-act="sector.auto" data-id="${act}"><span>${label}</span><small>${sub}</small></button>`;
     };
     const extra = Math.max(0, Math.min(c.maxExtra || 0, Math.floor((GI.staminaCycle && GI.staminaCycle()) || 0)));
-    const run = !inRun ? `<div class="mine-status">${injured ? 'YOU ARE INJURED' : 'ENTER TO START YOUR RUN'}</div>`
+    const noEntry = !inRun && !injured && y.entriesLeft <= 0;
+    const run = !inRun ? `<div class="mine-status">${injured ? 'YOU ARE INJURED' : noEntry ? 'ONE ENTRY PER DAY' : 'ENTER TO START YOUR RUN'}</div>`
       : cur ? `<div class="mine-status">NOW: ${nm(cur)}${au && au !== cur ? ' · NEXT: ' + nm(au) : ' · REPEATS'} · run ends in ${mmss(runLeft)}</div>`
       : `<div class="mine-status">PICK AN ACTION · run ends in ${mmss(runLeft)}</div>`;
-    const blk = inRun || injured || coll || dep ? '' : X.blocked();
-    const enter = inRun ? '' : injured ? `<div class="btn-row"><button class="btn block mine-act disabled"><span>INJURED</span><small>Cannot enter for ${mmss(y.lockUntil - now)}</small></button></div>`
-      : `<div class="btn-row"><button class="btn primary block mine-act ${coll || dep || blk ? 'disabled' : ''}" data-act="sector.enter"><span>ENTER THE ANOMALY</span><small>Fee ${c.fee} EMBERS · run ${c.sessionMin + extra} min</small></button></div>${blk ? `<div class="sub warn" style="text-align:center">${blk}</div>` : ''}`;
+    const blk = inRun || injured || noEntry || coll || dep ? '' : X.blocked();
+    const enter = inRun ? '' : noEntry ? `<div class="btn-row"><button class="btn block mine-act disabled"><span>ALREADY ENTERED TODAY</span><small>Next entry in ${mmss(y.nextEntry - now)} (00:00 UTC)</small></button></div>` : injured ? `<div class="btn-row"><button class="btn block mine-act disabled"><span>INJURED</span><small>Cannot enter for ${mmss(y.lockUntil - now)}</small></button></div>`
+      : `<div class="btn-row"><button class="btn primary block mine-act ${coll || dep || blk ? 'disabled' : ''}" data-act="sector.enter"><span>ENTER THE ANOMALY</span><small>Fee ${X.fee(m)} EMBERS · run ${c.sessionMin + extra} min</small></button></div>${blk ? `<div class="sub warn" style="text-align:center">${blk}</div>` : ''}`;
     return `<div class="mine-head"><div class="mine-art">${art}</div><button class="icon-btn" data-act="sector.info" aria-label="Rules">${GI.icon('info')}</button></div>
       <div class="card"><h3>SECTOR ANOMALY</h3>
         <div class="kv"><span>Status</span><b>${statusChip}</b></div>
@@ -104,8 +106,9 @@
       <div class="card mine-loot"><h3>CARGO ON BOARD</h3>
         <div class="kv"><span>CORIUM (secured when your run ends)</span><b>${GI.cur('corium', cor(y.pending))}</b></div>
         <div class="kv"><span>Secured so far</span><b>${GI.cur('corium', cor(y.banked))}</b></div>
-        ${inRun ? `<div class="kv"><span>Stabilizations (safe)</span><b>${y.runRepairs} / ${Math.ceil(y.runDigs / c.dpr)}</b></div>` : ''}
-        <div class="kv"><span>Extracted / Stabilized</span><b>${y.digs} / ${y.repairs}</b></div></div>
+        ${inRun ? `<div class="kv"><span>Extracted this run</span><b>${y.runDigs}</b></div>
+        <div class="kv"><span>Stabilized this run</span><b>${y.runRepairs}</b></div>
+        <div class="kv"><span>Stabilizations needed to be safe</span><b class="${y.runRepairs * c.dpr >= y.runDigs ? 'good' : 'warn'}">${Math.ceil(y.runDigs / c.dpr)}</b></div>` : ''}
       ${run}${enter}
       <div class="btn-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         ${btn('dig', 'EXTRACT', inRun && !coll && !dep, 'primary')}
@@ -148,7 +151,8 @@
   GI.on('sector.enter', async () => {
     const m = X.state; if (!m || m.status !== 'open') return;
     const blk = X.blocked(); if (blk) { GI.toast(blk, 'err'); GI.tg.haptic('error'); return; }
-    const fee = m.cfg.fee || 0;
+    if (m.you.entriesLeft <= 0) { GI.toast('You already entered the anomaly today', 'err'); GI.tg.haptic('error'); return; }
+    const fee = X.fee(m);
     if (!GI.canPay('cr', fee)) { GI.toast('Not enough EMBERS', 'err'); GI.tg.haptic('error'); return; }
     const extra = Math.max(0, Math.min(m.cfg.maxExtra || 0, Math.floor((GI.staminaCycle && GI.staminaCycle()) || 0)));
     const j = await call('mine_enter', '', { extra });
@@ -168,7 +172,7 @@
   });
   GI.on('sector.info', () => GI.info('SECTOR ANOMALY – RULES', `<ul>
     <li>One anomaly shared by <b>all pilots</b>. The server decides every result. Its colour is the same for everyone and changes daily at 00:00 UTC: <b>Critical Core</b> (red, +30% yield, 1 stabilization per 3 extractions), <b>Active Anomaly</b> (yellow, base, 1:6), <b>Dormant Asteroid</b> (green, −8%, 1:18).</li>
-    <li><b>ENTER</b> the anomaly for a fee in EMBERS. Your own run timer starts (about 15 min, longer with good stamina). You cannot leave early.</li>
+    <li><b>ENTER</b> the anomaly for a fee in EMBERS, <b>once per day</b> (resets at 00:00 UTC). Your own run timer starts: 15 minutes + 1 minute per full point of your Stamina. You cannot leave early.</li>
     <li><b>EXTRACT</b> adds CORIUM to your cargo and wears the core. <b>STABILIZE</b> restores the core for everyone and pays a small reward <b>at once</b>. Tap an action once: it takes a minute, pays out at the end and then <b>repeats by itself</b>, even when the game is closed. Tap the other action to queue it after the current one.</li>
     <li>The <b>core bar</b> shows how stable the anomaly is (rounded to 5%). Below about half, every extraction can collapse the core, and at 0% it collapses for sure.</li>
     <li>When your timer ends, your extracted cargo is <b>secured automatically</b> into your CORIUM balance.</li>
