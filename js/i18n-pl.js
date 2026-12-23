@@ -827,18 +827,24 @@
     "Cooling down after evacuation": "Przerwa po ewakuacji",
     "SECTOR ANOMALY – RULES": "ANOMALIA SEKTORA – ZASADY",
     "One anomaly shared by <b>all pilots</b>. The server decides every result.": "Jedna anomalia wspólna dla <b>wszystkich pilotów</b>. Każdy wynik rozstrzyga serwer.",
-    "<b>EXTRACT</b> adds CORIUM to your cargo and wears the core. <b>STABILIZE</b> restores the core for everyone and adds a little cargo. Each action has a short cooldown.": "<b>WYDOBYWAJ</b> dodaje CORIUM do Twojego ładunku i zużywa rdzeń. <b>STABILIZUJ</b> naprawia rdzeń dla wszystkich i dodaje trochę ładunku. Każda akcja ma krótki czas odnowienia.",
+    "<b>EXTRACT</b> adds CORIUM to your cargo and wears the core. <b>STABILIZE</b> restores the core for everyone and adds a little cargo. Tap an action once: it <b>repeats by itself every minute</b> for a run of about 15 minutes, even when the game is closed. Tap the other action to switch, or STOP to end the run.": "<b>WYDOBYWAJ</b> dodaje CORIUM do Twojego ładunku i zużywa rdzeń. <b>STABILIZUJ</b> naprawia rdzeń dla wszystkich i dodaje trochę ładunku. Dotknij akcji raz: <b>powtarza się sama co minutę</b> przez około 15 minut, także przy zamkniętej grze. Dotknij drugiej akcji, żeby przełączyć, albo STOP, żeby zakończyć.",
     "You only see the core band: <b>STABLE / UNSTABLE / CRITICAL</b>. The exact value is hidden, and below the safe zone every extraction can collapse the core.": "Widzisz tylko pasmo rdzenia: <b>STABILNY / NIESTABILNY / KRYTYCZNY</b>. Dokładna wartość jest ukryta, a poniżej bezpiecznej strefy każde wydobycie może zawalić rdzeń.",
     "<b>Collapse:</b> every pilot loses the cargo they have not secured, and the anomaly is closed while it rebuilds.": "<b>Zawał:</b> każdy pilot traci ładunek, którego nie zabezpieczył, a anomalia jest zamknięta na czas odbudowy.",
-    "<b>EVACUATE</b> secures your cargo into your CORIUM balance. Afterwards you cannot extract for a while, so do not evacuate after every dig.": "<b>EWAKUACJA</b> przenosi ładunek na Twoje saldo CORIUM. Potem przez jakiś czas nie możesz wydobywać, więc nie ewakuuj się po każdym wydobyciu.",
+    "<b>EVACUATE</b> secures your cargo into your CORIUM balance and ends your run. Afterwards you cannot extract for a while, so do not evacuate after every dig.": "<b>EWAKUACJA</b> przenosi ładunek na Twoje saldo CORIUM i kończy serię. Potem przez jakiś czas nie możesz wydobywać, więc nie ewakuuj się po każdym wydobyciu.",
     "There is a <b>daily reserve</b> of CORIUM for the whole sector. When it runs out the anomaly is closed until 00:00 UTC.": "Cały sektor ma <b>dzienną rezerwę</b> CORIUM. Gdy się skończy, anomalia jest zamknięta do 00:00 UTC.",
-    "You get a notification when a collapsed anomaly reopens.": "Dostaniesz powiadomienie, gdy zawalona anomalia zostanie odbudowana."
+    "You get a notification when your run ends, when the core collapses, and when a collapsed anomaly reopens.": "Dostaniesz powiadomienie, gdy skończy się seria, gdy rdzeń się zawali i gdy zawalona anomalia zostanie odbudowana.",
+    "AUTO": "AUTO", "tap to switch": "dotknij, by przełączyć", "tap to start": "dotknij, by uruchomić", "now": "teraz",
+    "PICK AN ACTION: IT REPEATS BY ITSELF": "WYBIERZ AKCJĘ: POWTARZA SIĘ SAMA",
+    "Mining run ended. EVACUATE to secure your cargo.": "Seria zakończona. Użyj EWAKUACJI, by zabezpieczyć ładunek."
   });
   I.addX([
     [/^CORE (STABLE|UNSTABLE|CRITICAL)$/, (m, b) => 'RDZEŃ ' + ({ STABLE: 'STABILNY', UNSTABLE: 'NIESTABILNY', CRITICAL: 'KRYTYCZNY' })[b]],
     [/^COLLAPSED · reopens in (.+)$/, 'ZAWALONA · otwarcie za $1'],
     [/^Shared by all pilots\. Resets at 00:00 UTC \(in (.+)\)\.$/, 'Wspólna dla wszystkich pilotów. Reset o 00:00 UTC (za $1).'],
     [/^cooling (.+)$/, 'chłodzenie $1'],
+    [/^AUTO · cooling (.+)$/, 'AUTO · chłodzenie $1'],
+    [/^AUTO · now$/, 'AUTO · teraz'],
+    [/^AUTO: (EXTRACT|STABILIZE) repeats · run ends in (.+)$/, (m, a, r) => 'AUTO: ' + (a === 'EXTRACT' ? 'WYDOBYWANIE' : 'STABILIZACJA') + ' powtarza się · seria kończy się za ' + r],
     [/^EVACUATE banks your cargo, then you cannot extract for (\d+) min\.$/, 'EWAKUACJA zabezpiecza ładunek, potem przez $1 min nie możesz wydobywać.'],
     [/^Wait (\d+) s$/, 'Poczekaj $1 s'],
     [/^(CRYSTAL VEIN! )?\+(.+) CORIUM on board$/, (m, v, a) => (v ? 'ŻYŁA KRYSZTAŁU! ' : '') + '+' + a + ' CORIUM na pokładzie'],

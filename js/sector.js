@@ -17,7 +17,13 @@
   /* CORIUM zabezpieczone na serwerze doliczamy do konta w grze (tylko różnicę względem tego, co już dostaliśmy) */
   X.apply = (m) => {
     if (!m) return;
+    const prev = X.state;
     X.state = m;
+    if (m.status === 'collapsed' && m.reopenAt !== X.seenCollapse) {          // zawał zgłaszamy raz, także gdy nastąpił pod nieobecność gracza
+      X.seenCollapse = m.reopenAt;
+      const lost = prev && prev.you ? prev.you.pending : 0;
+      if (prev && open()) { GI.tg.haptic('error'); GI.dialog({ title: 'CORE COLLAPSE!', body: 'The Sector Anomaly collapsed. ' + (lost > 0 ? 'You lost ' + cor(lost) + ' CORIUM of unsecured cargo. ' : '') + 'Every pilot lost their unsecured cargo. It rebuilds in ' + m.cfg.rebuildMin + ' min.', buttons: [{ t: 'OK', cls: 'primary' }] }); }
+    } else if (prev && prev.you && prev.you.auto && !m.you.auto && m.status !== 'collapsed' && open()) GI.toast('Mining run ended. EVACUATE to secure your cargo.', 'ok');
     const S = GI.S, diff = (m.you.banked || 0) / NANO - (S.sBank || 0);
     if (diff > 1e-9) { S.sBank = (m.you.banked || 0) / NANO; GI.add('corium', diff, 'Sector Anomaly: cargo secured'); GI.save(); GI.refreshTop && GI.refreshTop(); }
   };
@@ -52,13 +58,17 @@
     const coll = m.status === 'collapsed', dep = m.status === 'depleted';
     const b = BAND[m.band] || ['', '', 50];
     const art = GI.anomalySVG(coll || dep ? 0 : b[2], coll || dep ? 'dead' : '', 'yellow');
-    const cdLeft = Math.max(0, y.nextAct - now), evLeft = Math.max(0, y.evacUntil - now);
-    const can = !coll && !dep && cdLeft <= 0;
-    const canDig = can && evLeft <= 0;
+    const evLeft = Math.max(0, y.evacUntil - now);
     const statusChip = coll ? `<span class="chip bad">COLLAPSED · reopens in ${mmss(m.reopenAt - now)}</span>`
       : dep ? '<span class="chip amber">DEPLETED until 00:00 UTC</span>' : `<span class="chip on">ONLINE</span> <span class="chip ${b[1] === 'bad' ? 'bad' : b[1] === 'good' ? 'on' : 'amber'}">CORE ${b[0]}</span>`;
-    const btn = (act, label, sub, ok, cls) => `<button class="btn ${cls} mine-act ${ok ? '' : 'disabled'}" data-act="sector.act" data-id="${act}"><span>${label}</span><small>${sub}</small></button>`;
-    return `<div class="mine-art">${art}</div>
+    const au = y.auto, runLeft = Math.max(0, y.autoUntil - now);
+    const btn = (act, label, ok, cls) => {
+      const on = au === act, wait = Math.max(0, y.nextAct - now), cool = act === 'dig' && evLeft > 0;
+      const sub = coll || dep ? 'closed' : on ? 'AUTO · ' + (cool ? 'cooling ' + mmss(evLeft) : wait > 0 ? mmss(wait) : 'now') : au ? 'tap to switch' : 'tap to start';
+      return `<button class="btn ${cls} mine-act ${ok ? '' : 'disabled'} ${on ? 'is-active' : ''}" data-act="sector.auto" data-id="${act}"><span>${label}</span><small>${sub}</small></button>`;
+    };
+    const run = au ? `<div class="mine-status">AUTO: ${au === 'dig' ? 'EXTRACT' : 'STABILIZE'} repeats · run ends in ${mmss(runLeft)}</div>` : `<div class="mine-status">PICK AN ACTION: IT REPEATS BY ITSELF</div>`;
+    return `<div class="mine-head"><div class="mine-art">${art}</div><button class="icon-btn" data-act="sector.info" aria-label="Rules">${GI.icon('info')}</button></div>
       <div class="card"><h3>SECTOR ANOMALY</h3>
         <div class="kv"><span>Status</span><b>${statusChip}</b></div>
         <div class="kv"><span>Daily reserve</span><b>${m.poolPct}%</b></div>${GI.bar(m.poolPct, m.poolPct > 25 ? 'cyan' : 'bad', m.poolPct + '%')}
@@ -67,9 +77,11 @@
         <div class="kv"><span>CORIUM (lost if the core collapses)</span><b>${GI.cur('corium', cor(y.pending))}</b></div>
         <div class="kv"><span>Secured so far</span><b>${GI.cur('corium', cor(y.banked))}</b></div>
         <div class="kv"><span>Extracted / Stabilized</span><b>${y.digs} / ${y.repairs}</b></div></div>
+      ${run}
       <div class="btn-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        ${btn('dig', 'EXTRACT', coll || dep ? 'closed' : cdLeft > 0 ? mmss(cdLeft) : evLeft > 0 ? 'cooling ' + mmss(evLeft) : 'ready', canDig, 'primary')}
-        ${btn('repair', 'STABILIZE', coll || dep ? 'closed' : cdLeft > 0 ? mmss(cdLeft) : 'ready', can, 'cyan')}</div>
+        ${btn('dig', 'EXTRACT', !coll && !dep, 'primary')}
+        ${btn('repair', 'STABILIZE', !coll && !dep, 'cyan')}</div>
+      ${au ? `<div class="btn-row">${GI.btn('STOP', 'sector.auto', { cls: 'sm block ghost', data: { id: 'off' } })}</div>` : ''}
       <div class="btn-row">${GI.btn('EVACUATE · SECURE CARGO', 'sector.act', { cls: 'block', icon: 'deposit', data: { id: 'evac' }, off: coll || !(y.pending > 0) })}</div>
       <p class="muted small-note" style="text-align:center">EVACUATE banks your cargo, then you cannot extract for ${c.evacMin} min.</p>
       ${X.err ? `<div class="sub warn">${GI.esc(X.err)}</div>` : ''}
@@ -80,42 +92,48 @@
   X.wrap = function (own) {
     const v = view();
     const sw = `<div class="switch cyan" style="margin:0 0 8px">${[['own', 'MY ANOMALY'], ['sector', 'SECTOR ANOMALY']].map((x) => `<button class="${x[0] === v ? 'active' : ''}" data-act="mine.view" data-id="${x[0]}">${x[1]}</button>`).join('')}</div>`;
-    const inf = v === 'sector' ? `<button class="icon-btn" data-act="sector.info" aria-label="Rules" style="float:right;margin-top:-44px">${GI.icon('info')}</button>` : '';
-    return sw + inf + (v === 'sector' ? X.html() : own());
+    return sw + (v === 'sector' ? X.html() : own());
   };
   GI.on('mine.view', (el) => { GI.S.ui.mineView = el.dataset.id === 'sector' ? 'sector' : 'own'; if (view() === 'sector') X.fetch(true); GI.modal.refresh(); });
 
-  GI.on('sector.act', async (el) => {
-    const type = el.dataset.id, m = X.state;
-    if (!X.available() || X.busy || !m) return;
+  async function call(action, type) {
+    if (!X.available() || X.busy || !X.state) return null;
     X.busy = true;
     let j = null;
-    try { j = await GI.chain.call('mine_act', { type }); } catch (e) { GI.toast('No connection to the server', 'err'); }
+    try { j = await GI.chain.call(action, { type }); } catch (e) { GI.toast('No connection to the server', 'err'); }
     X.busy = false;
-    if (!j) return;
+    if (!j) return null;
     if (j.mine) X.apply(j.mine);
-    if (!j.ok) { GI.toast(j.error || 'Action refused', 'err'); GI.tg.haptic('error'); if (open()) GI.modal.refresh(); return; }
+    if (!j.ok) { GI.toast(j.error || 'Action refused', 'err'); GI.tg.haptic('error'); }
+    if (open()) GI.modal.refresh();
+    return j.ok ? j : null;
+  }
+  /* wybór akcji: powtarza się sama co minutę przez całą sesję (także przy zamkniętej grze); ponowne wybranie drugiej akcji przełącza */
+  GI.on('sector.auto', async (el) => {
+    const j = await call('mine_auto', el.dataset.id);
+    if (!j || el.dataset.id === 'off') return;
+    GI.tg.haptic('select');
+    const ev = j.event;
+    if (ev && ev.type === 'dig') GI.toast((ev.vein ? 'CRYSTAL VEIN! ' : '') + '+' + cor(ev.reward || 0) + ' CORIUM on board', 'ok');
+    else if (ev && ev.type === 'repair') GI.toast('Core stabilized: +' + cor(ev.reward || 0) + ' CORIUM on board', 'ok');
+  });
+  GI.on('sector.act', async (el) => {
+    const j = await call('mine_act', el.dataset.id);
+    if (!j) return;
     const ev = j.event || {};
-    if (ev.collapsed) {
-      GI.tg.haptic('error');
-      GI.dialog({ title: 'CORE COLLAPSE!', body: 'The Sector Anomaly collapsed. ' + (ev.lost > 0 ? 'You lost ' + cor(ev.lost) + ' CORIUM of unsecured cargo. ' : '') + 'Every pilot lost their unsecured cargo. It rebuilds in ' + j.mine.cfg.rebuildMin + ' min.', buttons: [{ t: 'OK', cls: 'primary' }] });
-    } else if (ev.type === 'evac') {
+    if (ev.type === 'evac') {
       GI.tg.haptic('success');
       GI.rewardScreen({ title: 'CARGO SECURED', sub: 'Sector Anomaly', fx: 'sparks', big: `<div class="rw-amt">+${cor(ev.amount)}</div><div class="rw-lab">CORIUM</div>`, btn: 'COLLECT', onClose: () => { if (open()) GI.modal.refresh(); } });
-    } else if (ev.type === 'dig') {
-      GI.tg.haptic(ev.vein ? 'success' : 'select');
-      GI.toast((ev.vein ? 'CRYSTAL VEIN! ' : '') + '+' + cor(ev.reward) + ' CORIUM on board', 'ok');
-    } else { GI.tg.haptic('select'); GI.toast('Core stabilized: +' + cor(ev.reward) + ' CORIUM on board', 'ok'); }
-    if (open()) GI.modal.refresh();
+    }
   });
   GI.on('sector.info', () => GI.info('SECTOR ANOMALY – RULES', `<ul>
     <li>One anomaly shared by <b>all pilots</b>. The server decides every result.</li>
-    <li><b>EXTRACT</b> adds CORIUM to your cargo and wears the core. <b>STABILIZE</b> restores the core for everyone and adds a little cargo. Each action has a short cooldown.</li>
+    <li><b>EXTRACT</b> adds CORIUM to your cargo and wears the core. <b>STABILIZE</b> restores the core for everyone and adds a little cargo. Tap an action once: it <b>repeats by itself every minute</b> for a run of about 15 minutes, even when the game is closed. Tap the other action to switch, or STOP to end the run.</li>
     <li>You only see the core band: <b>STABLE / UNSTABLE / CRITICAL</b>. The exact value is hidden, and below the safe zone every extraction can collapse the core.</li>
     <li><b>Collapse:</b> every pilot loses the cargo they have not secured, and the anomaly is closed while it rebuilds.</li>
-    <li><b>EVACUATE</b> secures your cargo into your CORIUM balance. Afterwards you cannot extract for a while, so do not evacuate after every dig.</li>
+    <li><b>EVACUATE</b> secures your cargo into your CORIUM balance and ends your run. Afterwards you cannot extract for a while, so do not evacuate after every dig.</li>
     <li>There is a <b>daily reserve</b> of CORIUM for the whole sector. When it runs out the anomaly is closed until 00:00 UTC.</li>
-    <li>You get a notification when a collapsed anomaly reopens.</li></ul>`));
+    <li>You get a notification when your run ends, when the core collapses, and when a collapsed anomaly reopens.</li></ul>`));
 
   /* odświeżanie na żywo, gdy okno wspólnej kopalni jest otwarte */
   GI.startupHooks = (GI.startupHooks || []).concat(() => {
