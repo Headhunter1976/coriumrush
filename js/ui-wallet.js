@@ -238,6 +238,8 @@
     return `${C.configured ? '' : '<div class="sub warn">Withdrawals are not enabled on the server yet.</div>'}
       ${C.err ? `<div class="sub warn">${esc(C.err)}</div>` : ''}
       <div class="kv"><span>Mined (counted by the server)</span><b>${f(st.mined)}</b></div>
+      <div class="kv"><span>Spent in the game</span><b>− ${f(st.spent || 0)}</b></div>
+      <div class="kv"><span>Already withdrawn</span><b>− ${f(st.withdrawn || 0)}</b></div>
       <div class="kv"><span>Available to withdraw</span><b>${f(st.avail)}</b></div>
       <div class="kv"><span>Daily limit left</span><b>${f(st.dayLeft)}</b></div>
       ${rows ? '<h3 style="margin-top:10px">LAST WITHDRAWALS</h3>' + rows : ''}`;

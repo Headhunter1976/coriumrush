@@ -859,6 +859,8 @@
     "ALREADY ENTERED TODAY": "JUŻ WSZEDŁEŚ DZISIAJ",
     "ONE ENTRY PER DAY": "JEDNO WEJŚCIE NA DOBĘ",
     "You already entered the anomaly today": "Dziś już wchodziłeś do anomalii",
+    "Spent in the game": "Wydane w grze",
+    "Already withdrawn": "Już wypłacone",
     "ENTER THE ANOMALY": "WEJDŹ DO ANOMALII",
     "ENTER TO START YOUR RUN": "WEJDŹ, BY ROZPOCZĄĆ WYPRAWĘ",
     "enter first": "najpierw wejdź",
