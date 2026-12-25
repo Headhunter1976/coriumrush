@@ -222,7 +222,7 @@
   };
   GI.ensureBasic = () => { const S = GI.S; if (!S || !S.items) return; if (!S.items.some((x) => x.cat === 'shovel' && x.eq)) { const bs = S.items.find((x) => x.cat === 'shovel' && x.basic); if (bs) bs.eq = true; } };
   GI.equippedShip = () => GI.S.items.find((x) => x.cat === 'shovel' && x.eq) || null;
-  GI.shovelBusy = () => !!(GI.S.mine.active || (GI.S.exped && GI.S.exped.active) || (GI.cycle && GI.cycle.state() === 'run'));   // laser w użyciu: kopalnia, wyprawa albo trwający cykl
+  GI.shovelBusy = () => !!(GI.S.mine.active || (GI.S.secBusy || 0) > Date.now() || (GI.S.exped && GI.S.exped.active) || (GI.cycle && GI.cycle.state() === 'run'));   // laser w użyciu: kopalnia, wyprawa albo trwający cykl
   GI.canMine = () => { const sh = GI.equippedShip(); return !!sh && !sh.basic; };
 
   /* ---------- RUNY: sloty na łopacie, łączenie ---------- */

@@ -230,7 +230,7 @@
     const ca = GI.IMG && GI.IMG.chest_lvl ? GI.chestArt('chest_lvl') : { art: GI.capsImg ? GI.capsImg({ id: 'gold' }) : '', artOpen: null, pad: 0 };
     GI.rewardScreen({
       title: 'SIGNAL CACHE OPENED!', confetti: true, btn: 'CLAIM & RELOCATE', art: ca.art, artOpen: ca.artOpen, pad: ca.pad,
-      sub: `You reached <b>SECTOR ${ch.L}</b> (${GI.fmt(D.depthAt(ch.L - 1))} LY) — ${D.sectorName(ch.L - 1)}`,
+      sub: `You reached SECTOR ${ch.L} (${GI.fmt(D.depthAt(ch.L - 1))} LY) — ${D.sectorName(ch.L - 1)}`,
       items: [{ icon: GI.curIcon('scrap'), txt: 'x' + GI.fmtCr(sc) }, { icon: GI.curIcon('cr'), txt: 'x' + GI.fmtCr(cr) }].concat(cn ? [{ icon: GI.icon('star'), txt: '+1 EXP' }] : []),
       onClose: GI.claimChest
     });

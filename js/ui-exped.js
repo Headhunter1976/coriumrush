@@ -48,7 +48,7 @@
   E.nextBack = () => Math.min.apply(null, (GI.S.exped.cd || []).filter((t) => t > Date.now()).concat([Infinity]));
   E.ready = () => { const a = GI.S.exped.active; return !!a && Date.now() >= a.endsAt; };
   E.busy = () => !!GI.S.exped.active;                              // statek zajęty wyprawą (blokuje kopalnię)
-  E.canLaunch = () => { const x = GI.S.exped; return !x.active && E.tries() > 0 && C.minePhase() !== 'active' && GI.S.cycle.state === 'idle'; };
+  E.canLaunch = () => { const x = GI.S.exped; return !x.active && E.tries() > 0 && C.minePhase() !== 'active' && !((GI.S.secBusy || 0) > Date.now()) && GI.S.cycle.state === 'idle'; };
 
   E.html = function () {
     const S = GI.S, x = S.exped, now = Date.now(), a = x.active;
@@ -65,7 +65,7 @@
           ? GI.btn('COMPLETE INSTANTLY ' + GI.cur('corium', String(instCost(d))), 'exp.skip', { cls: 'cyan', icon: 'bolt', off: !GI.canPay('corium', instCost(d)) })
           : GI.btn('CLAIM', 'exp.claim', { cls: 'primary', icon: 'gift' })}</div></div>`;
     } else {
-      const f = fee(), inMine = C.minePhase() === 'active', inCycle = S.cycle.state !== 'idle';
+      const f = fee(), inMine = C.minePhase() === 'active' || (S.secBusy || 0) > Date.now(), inCycle = S.cycle.state !== 'idle';
       body = (inMine ? '<div class="card"><p class="dlg-text">You are inside the Corium Anomaly. Leave it first to deploy a shuttle.</p></div>' : inCycle ? '<div class="card"><p class="dlg-text">A deep space scan is in progress (or waiting to be retrieved). Finish it first to deploy a shuttle.</p></div>' : '') +
         DEST.map((d) => {
           const lk = E.lockSector(d), can = !lk && E.tries() > 0 && !inMine && !inCycle && GI.canPay('scrap', f), m = sm();

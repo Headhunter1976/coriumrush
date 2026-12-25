@@ -37,7 +37,7 @@
   Y.blocker = function () {
     const S = GI.S;
     if (S.chest) return 'chest';
-    if (S.mine.active) return 'mine';
+    if (S.mine.active || (S.secBusy || 0) > Date.now()) return 'mine';
     if (S.exped && S.exped.active) return 'exped';
     return null;
   };
@@ -91,7 +91,7 @@
     if (st === 'ready') return Y.claim();
     if (st === 'run') { GI.toast('Scan in progress: ' + GI.fmtTime((c.end - Date.now()) / 1000) + ' left', 'amber'); return; }
     const b = Y.blocker();
-    if (b) { GI.toast(b === 'chest' ? 'Claim the Signal Cache first' : b === 'mine' ? 'Leave the Anomaly Mine first' : 'Ship busy on an expedition', 'err'); return; }
+    if (b) { GI.toast(b === 'chest' ? 'Claim the Signal Cache first' : b === 'mine' ? ((S.secBusy || 0) > Date.now() ? 'Finish your Sector Anomaly run first' : 'Leave the Anomaly Mine first') : 'Ship busy on an expedition', 'err'); return; }
     const dur = Y.dur(), now = Date.now();
     // nagroda jest liczona raz, przy starcie, ze statystyk założonego sprzętu i treningu, więc zmiana sprzętu w trakcie cyklu jej nie zmienia
     S.lastDig = now;

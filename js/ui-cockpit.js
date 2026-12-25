@@ -309,25 +309,24 @@
   /* Złota godzina (wiki "Золотой час"): losowe zdarzenie na 1 h; monety na ekranie głównym dają EMBERS; max 28 (5 na starcie + 23 w trakcie) */
   const GH_COINS_START = 5, GH_COINS_LATER = 23, GH_SPAWN_MS = Math.round(3600000 / (GH_COINS_LATER + 1));
   function ghCoin(g) { g.coins.push({ id: (g.seq = (g.seq || 0) + 1), x: Math.round(GI.rnd(10, 84)), y: Math.round(GI.rnd(40, 62)) }); }
-  /* gra: "efekt losowo raz na dobę" - losowa godzina w każdej dobie UTC (dziś, jeśli jeszcze przed nami; inaczej jutro) */
-  function ghSched(now, today) {
-    const day = Math.floor(now / 864e5);
-    if (today) { const t = day * 864e5 + GI.rnd(0, 23) * 3600000 + GI.rnd(0, 59) * 60000; if (t > now) return t; }
-    return (day + 1) * 864e5 + GI.rnd(0, 23) * 3600000 + GI.rnd(0, 59) * 60000;
-  }
+  /* Wspólny harmonogram: godzina startu (06:00-20:00 UTC) wynika tylko z numeru doby UTC, więc ZAWSZE jest taka sama u wszystkich graczy (bez serwera) */
+  const ghStartOf = (day) => day * 864e5 + (360 + ((Math.imul(day + 7777, 2654435761) >>> 0) >>> 4) % 840) * 60000;
+  C.ghNext = function (now) {                                         // początek bieżącej lub najbliższej złotej godziny
+    const d = Math.floor(now / 864e5);
+    for (const k of [d - 1, d, d + 1]) { const t = ghStartOf(k); if (t + 3600000 > now) return t; }
+    return ghStartOf(d + 1);
+  };
   C.goldenStep = function (now) {
-    const S = GI.S, g = (S.gh = S.gh || { next: 0, end: 0, coins: [], left: 0, spawnAt: 0, seq: 0 });
-    if (!g.next && !g.end) g.next = ghSched(now, true);
-    if (!g.end && g.next && now >= g.next) {
-      if (now < g.next + 3600000) {
-        g.end = g.next + 3600000; g.coins = []; g.left = GH_COINS_LATER; g.spawnAt = g.next + GH_SPAWN_MS; g.taken = 0;
-        for (let i = 0; i < GH_COINS_START; i++) ghCoin(g);
-        g.next = 0; GI.toast('GOLDEN HOUR! Tap the coins on the main screen for EMBERS', 'ok');
-      } else g.next = ghSched(now, false);                            // zdarzenie przespane offline
+    const S = GI.S, g = (S.gh = S.gh || { id: 0, end: 0, coins: [], left: 0, spawnAt: 0, seq: 0 });
+    const st = C.ghNext(now);
+    if (!g.end && now >= st && now < st + 3600000 && g.id !== st) {   // zaczyna się (albo dołączasz w trakcie): kapsuły pojawiają się wg wspólnego zegara
+      g.id = st; g.end = st + 3600000; g.coins = []; g.left = GH_COINS_LATER; g.spawnAt = st + GH_SPAWN_MS; g.taken = 0;
+      for (let i = 0; i < GH_COINS_START; i++) ghCoin(g);
+      GI.toast('GOLDEN HOUR! Tap the EMBERS capsules on the main screen', 'ok');
     }
     if (g.end) {
       while (g.left > 0 && g.spawnAt <= Math.min(now, g.end)) { ghCoin(g); g.left--; g.spawnAt += GH_SPAWN_MS; }
-      if (now >= g.end) { g.end = 0; g.coins = []; g.next = ghSched(now, false); }
+      if (now >= g.end) { g.end = 0; g.coins = []; }
     }
   };
   /* zwykłe monety w tle (wiki "Кости"): klik w ikonę kości daje SCRAP; do 5 naraz, nowa co 3 min (wartości dobrane, wiki ich nie podaje) */
@@ -352,13 +351,19 @@
     if (L.dataset.k !== key) {
       L.dataset.k = key;
       if (!on) L.innerHTML = bn.map((c) => `<button class="gh-coin bone" data-act="bn.coin" data-id="${c.id}" style="left:${c.x}%;top:${Math.max(40, Math.min(62, c.y))}%" aria-label="Scrap"><img src="${GI.IMG.cur_scrap}" alt=""></button>`).join('');
-      else L.innerHTML = `<button class="gh-tile" data-act="gh.info" aria-label="Happy Hour"><img src="${GI.IMG.ui_clock}" alt=""><b id="gh-t"></b></button>` + g.coins.map((c) => `<button class="gh-coin" data-act="gh.coin" data-id="${c.id}" style="left:${c.x}%;top:${c.y}%" aria-label="Gold coin"><img src="${GI.IMG.coin_gold}" alt=""></button>`).join('');
+      else L.innerHTML = `<button class="gh-tile" data-act="gh.info" aria-label="Happy Hour"><img src="${GI.IMG.ui_clock}" alt=""><b id="gh-t"></b></button>` + g.coins.map((c) => `<button class="gh-coin" data-act="gh.coin" data-id="${c.id}" style="left:${c.x}%;top:${c.y}%" aria-label="EMBERS"><img src="${GI.IMG.cur_cr}" alt=""></button>`).join('');
     }
     if (on) { const sec = Math.max(0, Math.ceil((g.end - now) / 1000)); setTxt('gh-t', sec >= 60 ? Math.ceil(sec / 60) + 'm' : sec + 's'); }
   };
   GI.on('gh.info', () => {
-    const g = GI.S.gh, left = g && g.end > Date.now() ? GI.fmtTime((g.end - Date.now()) / 1000) : '';
-    GI.dialog({ title: 'HAPPY HOUR', body: `<p class="dlg-text" style="text-align:center">Global effect${left ? ' · ends in <b>' + left + '</b>' : ''}<br>Overall duration: <b>1 hour</b></p><p class="dlg-text" style="text-align:center"><small>An effect that is randomly applied once a day, changing all Bones tokens appearing on the main screen into Gold coins. Have fun!</small></p>`, buttons: [{ t: 'TAP TO CLOSE', cls: 'primary' }] });
+    const now = Date.now(), g = GI.S.gh, on = g && g.end > now;
+    const left = on ? GI.fmtTime((g.end - now) / 1000) : '';
+    GI.rewardScreen({
+      title: 'GOLDEN HOUR', fx: 'sparks', btn: 'OK',
+      sub: 'A global event: it starts at the same moment for all pilots. Tap the EMBERS capsules on the main screen to collect them.',
+      big: GI.IMG.cur_cr ? `<img class="cap-img" src="${GI.IMG.cur_cr}" alt="" draggable="false">` : '',
+      items: [{ icon: GI.icon('clock'), txt: left || '1 H' }, { icon: GI.icon('users'), txt: 'ALL PILOTS' }, { icon: GI.curIcon('cr'), txt: 'x' + (GH_COINS_START + GH_COINS_LATER) + ' MAX' }]
+    });
   });
   GI.on('gh.coin', (el) => {
     const g = GI.S.gh, id = +el.dataset.id;

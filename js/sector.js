@@ -29,12 +29,27 @@
     if (!m) return;
     const prev = X.state;
     X.state = m;
+    { const y = m.you || {}, now = Date.now(); GI.S.secBusy = m.status === 'open' && (y.cur || y.runEnd > now || y.waitUntil > now) ? Math.max(y.runEnd || 0, y.waitUntil || 0, now + 60000) : 0; }   // statek zajęty w kopalni sektora: blokuje skan, wyprawy i zmianę lasera
     if (m.status === 'collapsed' && m.reopenAt !== X.seenCollapse) {          // zawał zgłaszamy raz, także gdy nastąpił pod nieobecność gracza
       X.seenCollapse = m.reopenAt;
       const kept = prev && prev.you ? Math.max(0, ((m.you.banked || 0) - (prev.you.banked || 0))) : 0;
       const lost = prev && prev.you ? Math.max(0, prev.you.pending - kept) : 0;
       const injured = (m.you.lockUntil || 0) > Date.now();
-      if (prev && open()) { GI.tg.haptic('error'); GI.dialog({ title: 'CORE COLLAPSE!', body: 'The Sector Anomaly collapsed. ' + (kept > 0 ? 'Thanks to your stabilizing you kept all of your cargo (' + cor(kept) + ' CORIUM). ' : lost > 0 ? 'You lost ' + cor(lost) + ' CORIUM of unsecured cargo. ' : '') + (injured ? 'You are injured and cannot enter for ' + m.cfg.lockH + ' h. ' : '') + 'It rebuilds in ' + m.cfg.rebuildMin + ' min.', buttons: [{ t: 'OK', cls: 'primary' }] }); }
+      if (prev && open()) {
+        GI.tg.haptic('error');
+        if (kept > 0 || lost > 0 || injured) {
+          const bad = lost > 0 || injured, ic = (n) => GI.icon(n);
+          GI.rewardScreen({
+            title: 'CORE COLLAPSE!', fx: bad ? 'smoke' : 'sparks', btn: 'OK',
+            sub: bad ? 'The core gave way. Your unsecured cargo is lost and you are injured.' : 'Thanks to your stabilizing, your cargo is safe.',
+            big: `<div class="exp-res-img sec-collapse${bad ? ' fail' : ''}">${GI.anomalySVG(0, 'dead', m.cfg.color || 'yellow')}</div>`,
+            items: [bad ? { icon: GI.curIcon('corium'), txt: '−' + cor(lost) } : { icon: GI.curIcon('corium'), txt: '+' + cor(kept) },
+              bad ? { icon: ic('skull'), txt: m.cfg.lockH + ' H' } : { icon: ic('shield'), txt: 'SAFE' },
+              { icon: ic('clock'), txt: m.cfg.rebuildMin + ' MIN' }],
+            onClose: () => { if (open()) GI.modal.refresh(); }
+          });
+        } else GI.toast('The Sector Anomaly collapsed. It rebuilds in ' + m.cfg.rebuildMin + ' min.', 'err');
+      }
     } else if (prev && prev.you && prev.you.runEnd > 0 && !(m.you.runEnd > 0) && m.status !== 'collapsed' && open()) {       // koniec wyprawy: ładunek zabezpieczony automatycznie
       const got = ((m.you.banked || 0) - (prev.you.banked || 0)) / NANO;
       if (got > 1e-9) { GI.tg.haptic('success'); GI.rewardScreen({ title: 'RUN COMPLETE', sub: 'Cargo secured', fx: 'sparks', big: `<div class="rw-amt">+${GI.fmt(got, 2)}</div><div class="rw-lab">CORIUM</div>`, btn: 'COLLECT', onClose: () => { if (open()) GI.modal.refresh(); } }); }
@@ -63,7 +78,7 @@
   function statsHTML(st) {
     const row = (lab, w) => `<div class="kv"><span>${lab}</span><b>${w.dig} ⛏ · ${w.repair} 🔧 · ${w.visitors} 👤${w.collapse ? ' · ' + w.collapse + ' ✖' : ''}</b></div>`;
     return `<div class="card mine-stats"><h3>SECTOR ACTIVITY</h3>
-      <div class="kv"><span>In the mine now</span><b>${st.inside || 0} 👤${st.status === 'open' && st.you.runEnd > Date.now() ? ' · you are inside' : ''}</b></div>
+      <div class="kv"><span>In the mine now</span><b>${st.inside || 0} 👤${st.status === 'open' && (st.you.runEnd > Date.now() || st.you.waitUntil > Date.now()) ? ' · you are inside' : ''}</b></div>
       ${row('Last 30 min', st.stats.m30)}${row('Last hour', st.stats.h1)}${row('Last 2 hours', st.stats.h2)}
       <div class="sub">⛏ extractions · 🔧 stabilizations · 👤 pilots · ✖ meltdowns</div>
       <div class="kv"><span>Meltdowns today</span><b>${st.collapses}</b></div></div>`;
@@ -80,7 +95,7 @@
     const art = GI.anomalySVG(coll || dep ? 0 : coreV, coll || dep ? 'dead' : '', c.color || 'yellow');
     const statusChip = coll ? `<span class="chip bad">COLLAPSED · reopens in ${mmss(m.reopenAt - now)}</span>`
       : dep ? '<span class="chip amber">DEPLETED until 00:00 UTC</span>' : `<span class="chip on">ONLINE</span> <span class="chip ${b[1] === 'bad' ? 'bad' : b[1] === 'good' ? 'on' : 'amber'}">CORE ${b[0]}</span>`;
-    const au = y.auto, cur = y.cur, injured = y.lockUntil > now, inRun = y.runEnd > now || !!cur, runLeft = Math.max(0, y.runEnd - now), nm = (a) => (a === 'dig' ? 'EXTRACT' : 'STABILIZE');
+    const au = y.auto, cur = y.cur, injured = y.lockUntil > now, waiting = y.waitUntil > now && !cur && !(y.runEnd > now), inRun = y.runEnd > now || !!cur || waiting, runLeft = Math.max(0, y.runEnd - now), nm = (a) => (a === 'dig' ? 'EXTRACT' : 'STABILIZE');
     const btn = (act, label, ok, cls) => {
       const on = cur === act, queued = !!cur && au === act && cur !== act, left = Math.max(0, y.curEnd - now);
       const sub = coll || dep ? 'closed' : !inRun ? 'enter first' : on ? 'IN PROGRESS · ' + (left > 0 ? mmss(left) : 'now') : queued ? 'NEXT' : cur ? 'tap to queue' : 'tap to start';
@@ -90,6 +105,7 @@
     const noEntry = !inRun && !injured && y.entriesLeft <= 0;
     const run = !inRun ? `<div class="mine-status">${injured ? 'YOU ARE INJURED' : noEntry ? 'ONE ENTRY PER DAY' : 'ENTER TO START YOUR RUN'}</div>`
       : cur ? `<div class="mine-status">NOW: ${nm(cur)}${au && au !== cur ? ' · NEXT: ' + nm(au) : ' · REPEATS'} · run ends in ${mmss(runLeft)}</div>`
+      : waiting ? `<div class="mine-status">PICK AN ACTION · ${Math.round((y.runLen || 0) / 60000)} min run starts with your first action</div>`
       : `<div class="mine-status">PICK AN ACTION · run ends in ${mmss(runLeft)}</div>`;
     const blk = inRun || injured || noEntry || coll || dep ? '' : X.blocked();
     const enter = inRun ? '' : noEntry ? `<div class="btn-row"><button class="btn block mine-act disabled"><span>ALREADY ENTERED TODAY</span><small>Next entry in ${mmss(y.nextEntry - now)} (00:00 UTC)</small></button></div>` : injured ? `<div class="btn-row"><button class="btn block mine-act disabled"><span>INJURED</span><small>Cannot enter for ${mmss(y.lockUntil - now)}</small></button></div>`
@@ -102,7 +118,7 @@
         <div class="kv"><span>Daily reserve</span><b>${m.poolPct}%</b></div>${GI.bar(m.poolPct, m.poolPct > 25 ? 'cyan' : 'bad', m.poolPct + '%')}
         <div class="sub">Shared by all pilots. Resets at 00:00 UTC (in ${mmss(m.dayEnds - now)}).</div>
         ${coll || dep ? '' : `<div class="kv"><span>Anomaly core</span><b>${coreV}%</b></div>${GI.bar(coreV, coreV > 60 ? 'good' : coreV > 35 ? '' : 'bad', coreV + '%')}
-        <div class="sub">EXTRACT wears the core, STABILIZE repairs it. Low core = the anomaly can collapse.</div>`}</div>
+        <div class="sub">EXTRACT wears the core, STABILIZE repairs it. When the core reaches 0% the anomaly collapses.</div>`}</div>
       <div class="card mine-loot"><h3>CARGO ON BOARD</h3>
         <div class="kv"><span>CORIUM (secured when your run ends)</span><b>${GI.cur('corium', cor(y.pending))}</b></div>
         <div class="kv"><span>Secured so far</span><b>${GI.cur('corium', cor(y.banked))}</b></div>
@@ -159,7 +175,7 @@
     if (!j) return;
     if (fee > 0) GI.spend('cr', fee, 'Sector Anomaly entry');
     GI.save(); GI.refreshTop && GI.refreshTop(); GI.tg.haptic('success');
-    GI.toast('Entered the anomaly · run ends in ' + mmss((X.state.you.runEnd || 0) - Date.now()), 'ok');
+    GI.toast('Entered the anomaly · the timer starts with your first action', 'ok');
   });
   GI.on('sector.act', async (el) => {
     const j = await call('mine_act', el.dataset.id);
@@ -172,9 +188,9 @@
   });
   GI.on('sector.info', () => GI.info('SECTOR ANOMALY – RULES', `<ul>
     <li>One anomaly shared by <b>all pilots</b>. The server decides every result. Its colour is the same for everyone and changes daily at 00:00 UTC: <b>Critical Core</b> (red, +30% yield, 1 stabilization per 3 extractions), <b>Active Anomaly</b> (yellow, base, 1:6), <b>Dormant Asteroid</b> (green, −8%, 1:18).</li>
-    <li><b>ENTER</b> the anomaly for a fee in EMBERS, <b>once per day</b> (resets at 00:00 UTC). Your own run timer starts: 15 minutes + 1 minute per full point of your Stamina. You cannot leave early.</li>
+    <li><b>ENTER</b> the anomaly for a fee in EMBERS, <b>once per day</b> (resets at 00:00 UTC). Your own run timer (15 minutes + 1 minute per full point of your Stamina) starts with your first action. You cannot leave early.</li>
     <li><b>EXTRACT</b> adds CORIUM to your cargo and wears the core. <b>STABILIZE</b> restores the core for everyone and pays a small reward <b>at once</b>. Tap an action once: it takes a minute, pays out at the end and then <b>repeats by itself</b>, even when the game is closed. Tap the other action to queue it after the current one.</li>
-    <li>The <b>core bar</b> shows how stable the anomaly is (rounded to 5%). Below about half, every extraction can collapse the core, and at 0% it collapses for sure.</li>
+    <li>The <b>core bar</b> shows how stable the anomaly is (rounded to 5%, exact below 10%). The anomaly collapses only when the core drops to 0%. Low core = danger, so STABILIZE in time.</li>
     <li>When your timer ends, your extracted cargo is <b>secured automatically</b> into your CORIUM balance.</li>
     <li><b>Collapse:</b> the anomaly is closed while it rebuilds. If you stabilized enough in your run (the ratio depends on today's colour: red 1:3, yellow 1:6, green 1:18), you keep all of your cargo. Otherwise you lose it and you are <b>injured: no entry for 72 h</b>. Rewards for stabilizing are already yours.</li>
     <li>There is a <b>daily reserve</b> of CORIUM for the whole sector. When it runs out the anomaly is closed until 00:00 UTC.</li>
